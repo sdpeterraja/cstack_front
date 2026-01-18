@@ -54,9 +54,9 @@ export default function Landing() {
             <Link to="/dashboard">
               <Button variant="ghost">Dashboard</Button>
             </Link>
-            <Link to="/dashboard">
+            <Link to="/auth">
               <Button className="gradient-primary text-primary-foreground shadow-soft hover:opacity-90 transition-opacity">
-                Get Started
+                Sign In
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
