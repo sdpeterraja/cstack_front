@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Package,
   Mail,
@@ -9,6 +10,8 @@ import {
   Plug,
   Send,
   ChevronLeft,
+  User,
+  LogOut,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -18,12 +21,21 @@ const navItems = [
   { icon: FileText, label: "Templates", href: "/dashboard/templates" },
   { icon: Send, label: "Campaigns", href: "/dashboard/campaigns" },
   { icon: Plug, label: "Channels", href: "/dashboard/channels" },
+  { icon: User, label: "Profile", href: "/dashboard/profile" },
   { icon: Settings, label: "Settings", href: "/dashboard/settings" },
 ];
 
 export function DashboardSidebar() {
   const location = useLocation();
+  const { user, logout } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
+
+  const getInitials = (name?: string, email?: string) => {
+    if (name) {
+      return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    }
+    return email?.slice(0, 2).toUpperCase() || 'U';
+  };
 
   return (
     <aside
@@ -89,27 +101,38 @@ export function DashboardSidebar() {
         </nav>
 
         {/* Footer */}
-        <div className="border-t border-sidebar-border p-3">
-          <div
+        <div className="border-t border-sidebar-border p-3 space-y-2">
+          <Link
+            to="/dashboard/profile"
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2",
+              "flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-sidebar-accent transition-colors",
               collapsed && "justify-center px-2"
             )}
           >
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sidebar-accent text-xs font-medium text-sidebar-foreground">
-              U
+              {getInitials(user?.name, user?.email)}
             </div>
             {!collapsed && (
               <div className="flex-1 truncate">
                 <p className="text-sm font-medium text-sidebar-foreground truncate">
-                  User
+                  {user?.name || 'User'}
                 </p>
                 <p className="text-xs text-sidebar-foreground/60 truncate">
-                  Free Plan
+                  {user?.email || 'Free Plan'}
                 </p>
               </div>
             )}
-          </div>
+          </Link>
+          <button
+            onClick={logout}
+            className={cn(
+              "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground/70 hover:bg-destructive/10 hover:text-destructive transition-colors",
+              collapsed && "justify-center px-2"
+            )}
+          >
+            <LogOut className="h-5 w-5 flex-shrink-0" />
+            {!collapsed && <span>Logout</span>}
+          </button>
         </div>
       </div>
     </aside>

@@ -14,6 +14,7 @@ import Templates from "./pages/dashboard/Templates";
 import Campaigns from "./pages/dashboard/Campaigns";
 import Channels from "./pages/dashboard/Channels";
 import Settings from "./pages/dashboard/Settings";
+import Profile from "./pages/dashboard/Profile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -41,6 +42,7 @@ const App = () => (
               <Route path="templates" element={<Templates />} />
               <Route path="campaigns" element={<Campaigns />} />
               <Route path="channels" element={<Channels />} />
+              <Route path="profile" element={<Profile />} />
               <Route path="settings" element={<Settings />} />
             </Route>
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
