@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -26,66 +27,424 @@ import {
   XCircle,
   AlertCircle,
   ArrowRight,
+  Loader2,
+  Mail,
+  Upload,
+  Download,
+  Users,
+  FileText,
+  X,
+  Eye,
+  Copy,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
+import { api } from "@/lib/api";
+import * as Papa from 'papaparse';
+
+interface Template {
+  id: string;
+  _id?: string;
+  name: string;
+  subject: string;
+  content: string;
+  category?: string;
+  tags?: string[];
+}
+
+interface Recipient {
+  email: string;
+  name?: string;
+  [key: string]: any; // For custom placeholders
+}
 
 interface Campaign {
-  id: string;
+  _id?: string;
+  id?: string;
   name: string;
+  subject: string;
   templateId: string;
   status: "draft" | "sent" | "failed" | "scheduled";
   sentAt?: Date;
-  recipients: number;
+  recipients?: number | any[];  // Can be number or array
+  recipientCount?: number;      // Add this field
+  recipientList?: Recipient[];
+  statistics?: {
+    openCount: number;
+    clickCount: number;
+    openRate: number;
+    clickRate: number;
+  };
 }
+
+// Extract placeholders from template content
+const extractPlaceholders = (content: string): string[] => {
+  const regex = /{{(.*?)}}/g;
+  const matches = content.match(regex);
+  if (!matches) return [];
+  return [...new Set(matches.map(m => m.replace(/{{|}}/g, '').trim()))];
+};
+
+// Sample CSV template
+const generateSampleCSV = (placeholders: string[]) => {
+  const headers = ['email', 'name', ...placeholders];
+  const sampleRow = [
+    'customer@example.com',
+    'John Doe',
+    ...placeholders.map(p => `sample_${p}_value`)
+  ];
+  return Papa.unparse({ fields: headers, data: [sampleRow] });
+};
 
 export default function Campaigns() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [isRecipientsOpen, setIsRecipientsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSending, setIsSending] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [brevoConnected, setBrevoConnected] = useState(false);
+  const [selectedTemplateDetails, setSelectedTemplateDetails] = useState<Template | null>(null);
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [recipients, setRecipients] = useState<Recipient[]>([]);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [previewRecipients, setPreviewRecipients] = useState<Recipient[]>([]);
+  const [placeholders, setPlaceholders] = useState<string[]>([]);
+  const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
+  const [previewContent, setPreviewContent] = useState<string>("");
+  const [showPreview, setShowPreview] = useState(false);
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
   const [formData, setFormData] = useState({
     name: "",
     templateId: "",
     listId: "",
   });
 
-  // Mock data - will be replaced with real data
-  const templates = [
-    { id: "1", name: "New Arrival Announcement" },
-    { id: "2", name: "Sale Promotion" },
-  ];
+  // Check Brevo connection and fetch data on mount
+  useEffect(() => {
+    checkBrevoConnection();
+    fetchCampaigns();
+    fetchTemplates();
+  }, []);
 
-  const hasSetup = false; // Will check for Brevo connection
+  // Update placeholders when template changes
+  useEffect(() => {
+    if (selectedTemplateDetails) {
+      const extracted = extractPlaceholders(selectedTemplateDetails.content);
+      setPlaceholders(extracted);
+    }
+  }, [selectedTemplateDetails]);
 
-  const handleCreate = () => {
+  const checkBrevoConnection = () => {
+    const isBrevoConnected = localStorage.getItem('brevo_connected') === 'true';
+    setBrevoConnected(isBrevoConnected);
+    
+    const verifyConnection = async () => {
+      try {
+        const status = await api.getBrevoStatus();
+        if (status.success && status.data?.isConnected !== isBrevoConnected) {
+          setBrevoConnected(status.data.isConnected);
+          if (status.data.isConnected) {
+            localStorage.setItem('brevo_connected', 'true');
+          } else {
+            localStorage.removeItem('brevo_connected');
+          }
+        }
+      } catch (error) {
+        console.error('Failed to verify Brevo connection:', error);
+      }
+    };
+    
+    verifyConnection();
+  };
+
+  const fetchCampaigns = async () => {
+    try {
+      setIsLoading(true);
+      const response = await api.getCampaigns();
+      if (response.success) {
+        setCampaigns(response.data || []);
+      }
+    } catch (error) {
+      console.error('Failed to fetch campaigns:', error);
+      const savedCampaigns = localStorage.getItem('cached_campaigns');
+      if (savedCampaigns) {
+        setCampaigns(JSON.parse(savedCampaigns));
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchTemplates = async () => {
+    try {
+      const response = await api.getTemplates();
+      if (response.success && response.data) {
+        let templateList: Template[] = [];
+        
+        if (Array.isArray(response.data)) {
+          templateList = response.data.map((t: any) => ({
+            id: t._id || t.id,
+            _id: t._id || t.id,
+            name: t.name,
+            subject: t.subject,
+            content: t.content,
+            category: t.category,
+            tags: t.tags
+          }));
+        } else if (response.data.templates) {
+          templateList = response.data.templates.map((t: any) => ({
+            id: t._id || t.id,
+            _id: t._id || t.id,
+            name: t.name,
+            subject: t.subject,
+            content: t.content,
+            category: t.category,
+            tags: t.tags
+          }));
+        }
+        
+        setTemplates(templateList);
+        localStorage.setItem('templates', JSON.stringify(templateList));
+      } else {
+        const savedTemplates = localStorage.getItem('templates');
+        if (savedTemplates) {
+          setTemplates(JSON.parse(savedTemplates));
+        }
+      }
+    } catch (error) {
+      console.error('Failed to fetch templates:', error);
+      const savedTemplates = localStorage.getItem('templates');
+      if (savedTemplates) {
+        setTemplates(JSON.parse(savedTemplates));
+      }
+    }
+  };
+
+  const handleTemplateSelect = (templateId: string) => {
+    setFormData({ ...formData, templateId });
+    
+    const template = templates.find(t => 
+      (t._id === templateId || t.id === templateId)
+    );
+    setSelectedTemplateDetails(template || null);
+    
+    if (!formData.name && template) {
+      setFormData(prev => ({ ...prev, name: `${template.name} Campaign` }));
+    }
+  };
+
+  // Handle CSV file upload
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== 'text/csv' && !file.name.endsWith('.csv')) {
+      toast.error('Please upload a CSV file');
+      return;
+    }
+
+    setUploadProgress(0);
+    
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: (results) => {
+        const data = results.data as Recipient[];
+        
+        // Validate required fields
+        const invalidRows = data.filter(row => !row.email);
+        if (invalidRows.length > 0) {
+          toast.warning(`${invalidRows.length} rows missing email addresses. They will be skipped.`);
+        }
+        
+        const validRecipients = data.filter(row => row.email);
+        setRecipients(validRecipients);
+        setPreviewRecipients(validRecipients.slice(0, 5));
+        setUploadProgress(100);
+        
+        toast.success(`Loaded ${validRecipients.length} recipients from CSV`);
+        setTimeout(() => setUploadProgress(0), 2000);
+      },
+      error: (error) => {
+        console.error('CSV Parse Error:', error);
+        toast.error('Failed to parse CSV file');
+        setUploadProgress(0);
+      }
+    });
+  };
+
+  // Download sample CSV template
+  const downloadSampleCSV = () => {
+    const sampleCSV = generateSampleCSV(placeholders);
+    const blob = new Blob([sampleCSV], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sample_recipients.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success('Sample CSV downloaded');
+  };
+
+  // Preview email content with placeholders replaced
+  const previewEmailContent = (recipient: Recipient) => {
+    if (!selectedTemplateDetails) return '';
+    
+    let content = selectedTemplateDetails.content;
+    let subject = selectedTemplateDetails.subject;
+    
+    // Replace placeholders with actual values
+    Object.keys(recipient).forEach(key => {
+      const regex = new RegExp(`{{${key}}}`, 'g');
+      content = content.replace(regex, recipient[key] || '');
+      subject = subject.replace(regex, recipient[key] || '');
+    });
+    
+    return { content, subject };
+  };
+
+  const handlePreviewForRecipient = (recipient: Recipient) => {
+    const { content, subject } = previewEmailContent(recipient);
+    setPreviewContent(`
+      <div class="p-4">
+        <h3 class="text-lg font-bold mb-2">Subject: ${subject}</h3>
+        <div class="prose max-w-none">${content.replace(/\n/g, '<br/>')}</div>
+      </div>
+    `);
+    setShowPreview(true);
+  };
+
+  const handleCreate = async () => {
     if (!formData.name || !formData.templateId) {
       toast.error("Please fill in all fields");
       return;
     }
 
-    const newCampaign: Campaign = {
-      id: Date.now().toString(),
-      name: formData.name,
-      templateId: formData.templateId,
-      status: "draft",
-      recipients: 0,
-    };
+    if (!brevoConnected) {
+      toast.error("Please connect Brevo first");
+      return;
+    }
 
-    setCampaigns([...campaigns, newCampaign]);
-    toast.success("Campaign created as draft");
-    setIsOpen(false);
-    setFormData({ name: "", templateId: "", listId: "" });
+    if (recipients.length === 0) {
+      toast.error("Please add at least one recipient");
+      return;
+    }
+
+    const selectedTemplate = templates.find(t => 
+      (t._id === formData.templateId || t.id === formData.templateId)
+    );
+    
+    if (!selectedTemplate) {
+      toast.error("Selected template not found");
+      return;
+    }
+
+    if (!selectedTemplate.subject) {
+      toast.error("Selected template has no subject line");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // Process each recipient and personalize content
+      const personalizedEmails = recipients.map(recipient => {
+        let content = selectedTemplate.content;
+        let subject = selectedTemplate.subject;
+        
+        Object.keys(recipient).forEach(key => {
+          const regex = new RegExp(`{{${key}}}`, 'g');
+          content = content.replace(regex, recipient[key] || '');
+          subject = subject.replace(regex, recipient[key] || '');
+        });
+        
+        return {
+          email: recipient.email,
+          subject,
+          content,
+          name: recipient.name || recipient.email.split('@')[0]
+        };
+      });
+
+      const newCampaign = {
+        name: formData.name,
+        subject: selectedTemplate.subject,
+        templateId: formData.templateId,
+        content: selectedTemplate.content,
+        status: "draft",
+        type: "regular",
+        recipients: personalizedEmails,
+        recipientCount: personalizedEmails.length,
+        audienceList: formData.listId || null,
+      };
+
+      const response = await api.createCampaign(newCampaign);
+      
+      if (response.success) {
+        const campaign = response.data;
+        const updatedCampaigns = [campaign, ...campaigns];
+        setCampaigns(updatedCampaigns);
+        localStorage.setItem('cached_campaigns', JSON.stringify(updatedCampaigns));
+        
+        toast.success(`Campaign created with ${personalizedEmails.length} recipients`);
+        setIsOpen(false);
+        setFormData({ name: "", templateId: "", listId: "" });
+        setSelectedTemplateDetails(null);
+        setRecipients([]);
+        setPreviewRecipients([]);
+      } else {
+        toast.error(response.message || "Failed to create campaign");
+      }
+    } catch (error: any) {
+      console.error('Failed to create campaign:', error);
+      toast.error(error.message || "Failed to create campaign");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleSend = (campaignId: string) => {
-    setCampaigns(
-      campaigns.map((c) =>
-        c.id === campaignId
-          ? { ...c, status: "sent", sentAt: new Date(), recipients: 150 }
-          : c
-      )
-    );
-    toast.success("Campaign sent successfully!");
+  const handleSend = async (campaignId: string) => {
+    if (!brevoConnected) {
+      toast.error("Brevo is not connected. Please connect Brevo first.");
+      return;
+    }
+
+    setIsSending(true);
+    
+    try {
+      const response = await api.sendCampaign(campaignId);
+      
+      if (response.success) {
+        const updatedCampaigns = campaigns.map((c) =>
+          (c._id === campaignId || c.id === campaignId)
+            ? { 
+                ...c, 
+                status: "sent" as const, 
+                sentAt: new Date(), 
+                recipients: response.data?.recipients || 0 
+              }
+            : c
+        );
+        setCampaigns(updatedCampaigns);
+        localStorage.setItem('cached_campaigns', JSON.stringify(updatedCampaigns));
+        toast.success("Campaign sent successfully!");
+      } else {
+        toast.error(response.message || "Failed to send campaign");
+      }
+    } catch (error: any) {
+      console.error('Failed to send campaign:', error);
+      toast.error(error.message || "Failed to send campaign. Please try again.");
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const getStatusBadge = (status: Campaign["status"]) => {
@@ -113,7 +472,7 @@ export default function Campaigns() {
     );
   };
 
-  if (!hasSetup) {
+  if (isLoading) {
     return (
       <div className="space-y-6 animate-fade-in">
         <div>
@@ -122,30 +481,65 @@ export default function Campaigns() {
             Create and send email campaigns to your customers
           </p>
         </div>
+        <div className="flex items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-16">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <span className="ml-2 text-muted-foreground">Loading campaigns...</span>
+        </div>
+      </div>
+    );
+  }
 
+  if (!brevoConnected) {
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Campaigns</h1>
+          <p className="text-muted-foreground">
+            Create and send email campaigns to your customers
+          </p>
+        </div>
         <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-16 text-center">
           <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-warning/10">
             <AlertCircle className="h-10 w-10 text-warning" />
           </div>
           <h2 className="mb-2 text-2xl font-semibold">Setup Required</h2>
           <p className="mb-6 max-w-md text-muted-foreground">
-            Connect your Brevo account and create at least one template before
-            sending campaigns.
+            Connect your Brevo account to start sending email campaigns.
           </p>
-          <div className="flex gap-3">
-            <Link to="/dashboard/channels">
-              <Button variant="outline" className="shadow-soft">
-                Connect Brevo
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
-            <Link to="/dashboard/templates">
-              <Button className="gradient-primary text-primary-foreground shadow-soft hover:opacity-90">
-                Create Template
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
+          <Link to="/dashboard/channels">
+            <Button className="gradient-primary text-primary-foreground">
+              Connect Brevo
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (templates.length === 0) {
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Campaigns</h1>
+          <p className="text-muted-foreground">
+            Create and send email campaigns to your customers
+          </p>
+        </div>
+        <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-16 text-center">
+          <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-accent/10">
+            <Mail className="h-10 w-10 text-accent" />
           </div>
+          <h2 className="mb-2 text-2xl font-semibold">No Templates Yet</h2>
+          <p className="mb-6 max-w-md text-muted-foreground">
+            Create at least one email template before creating campaigns.
+          </p>
+          <Link to="/dashboard/templates">
+            <Button className="gradient-primary text-primary-foreground">
+              Create Template
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </Link>
         </div>
       </div>
     );
@@ -158,7 +552,7 @@ export default function Campaigns() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Campaigns</h1>
           <p className="text-muted-foreground">
-            Create and send email campaigns to your customers
+            Create and send personalized email campaigns to your audience
           </p>
         </div>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -168,59 +562,245 @@ export default function Campaigns() {
               New Campaign
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Create Campaign</DialogTitle>
               <DialogDescription>
-                Set up a new email campaign using one of your templates.
+                Set up a new email campaign with personalized content for your recipients.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Campaign Name</Label>
-                <Input
-                  id="name"
-                  placeholder="e.g., January Product Launch"
-                  value={formData.name}
-                  onChange={(e) =>
-                    setFormData({ ...formData, name: e.target.value })
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Template</Label>
-                <Select
-                  value={formData.templateId}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, templateId: value })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a template" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {templates.map((t) => (
-                      <SelectItem key={t.id} value={t.id}>
-                        {t.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            
+            <Tabs defaultValue="details" className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="details">Campaign Details</TabsTrigger>
+                <TabsTrigger value="recipients">Recipients</TabsTrigger>
+                <TabsTrigger value="preview">Preview</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="details" className="space-y-4 mt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Campaign Name</Label>
+                  <Input
+                    id="name"
+                    placeholder="e.g., January Product Launch"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label>Select Template</Label>
+                  <Select
+                    value={formData.templateId}
+                    onValueChange={handleTemplateSelect}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a template" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {templates.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>
+                          {t.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  
+             {selectedTemplateDetails && (
+  <div className="mt-3 p-3 bg-primary/5 rounded-lg border border-primary/20">
+    <p className="text-xs font-semibold text-primary mb-2">Template Preview</p>
+    <p className="text-sm font-medium">Subject: {selectedTemplateDetails.subject}</p>
+    <p className="text-xs text-muted-foreground mt-2 line-clamp-3">
+      {typeof selectedTemplateDetails.content === 'string' 
+        ? selectedTemplateDetails.content.substring(0, 150) 
+        : JSON.stringify(selectedTemplateDetails.content).substring(0, 150)}
+    </p>
+    
+    {placeholders.length > 0 && (
+      <div className="mt-2">
+        <p className="text-xs font-semibold text-muted-foreground">Placeholders found:</p>
+        <div className="flex flex-wrap gap-1 mt-1">
+          {placeholders.map(p => (
+            <Badge key={p} variant="outline" className="text-xs">
+              {`{{${p}}}`}
+            </Badge>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+)}
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="recipients" className="space-y-4 mt-4">
+                <div className="border-2 border-dashed border-border rounded-lg p-6 text-center">
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileUpload}
+                    accept=".csv"
+                    className="hidden"
+                  />
+                  <Upload className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Upload a CSV file with your recipients
+                  </p>
+                  <p className="text-xs text-muted-foreground mb-4">
+                    Required column: <span className="font-mono">email</span>
+                    {placeholders.length > 0 && (
+                      <span> | Optional: {placeholders.map(p => <span key={p} className="font-mono"> {p}</span>)}</span>
+                    )}
+                  </p>
+                  <div className="flex gap-2 justify-center">
+                    <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+                      <Upload className="mr-2 h-4 w-4" />
+                      Upload CSV
+                    </Button>
+                    <Button variant="outline" onClick={downloadSampleCSV}>
+                      <Download className="mr-2 h-4 w-4" />
+                      Download Sample CSV
+                    </Button>
+                  </div>
+                </div>
+                
+                {uploadProgress > 0 && uploadProgress < 100 && (
+                  <div className="space-y-2">
+                    <Label>Uploading...</Label>
+                    <Progress value={uploadProgress} />
+                  </div>
+                )}
+                
+                {previewRecipients.length > 0 && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Label className="flex items-center gap-2">
+                        <Users className="h-4 w-4" />
+                        Recipients ({recipients.length})
+                      </Label>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => {
+                          setRecipients([]);
+                          setPreviewRecipients([]);
+                          toast.info('Recipients cleared');
+                        }}
+                      >
+                        Clear All
+                      </Button>
+                    </div>
+                    <div className="border rounded-lg divide-y max-h-64 overflow-y-auto">
+                      {previewRecipients.map((recipient, idx) => (
+                        <div key={idx} className="p-3 flex items-center justify-between hover:bg-muted/30">
+                          <div>
+                            <p className="text-sm font-medium">{recipient.email}</p>
+                            {recipient.name && (
+                              <p className="text-xs text-muted-foreground">{recipient.name}</p>
+                            )}
+                          </div>
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handlePreviewForRecipient(recipient)}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                    {recipients.length > 5 && (
+                      <p className="text-xs text-muted-foreground text-center">
+                        +{recipients.length - 5} more recipients
+                      </p>
+                    )}
+                  </div>
+                )}
+              </TabsContent>
+              
+              <TabsContent value="preview" className="space-y-4 mt-4">
+                {previewRecipients.length > 0 ? (
+                  <div className="space-y-4">
+                    <Label>Preview personalized emails</Label>
+                    <Select onValueChange={(value) => {
+                      const recipient = recipients.find(r => r.email === value);
+                      if (recipient) handlePreviewForRecipient(recipient);
+                    }}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a recipient to preview" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {recipients.map((r, idx) => (
+                          <SelectItem key={idx} value={r.email}>
+                            {r.name || r.email}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    
+                    {showPreview && (
+                      <div className="border rounded-lg p-4 bg-muted/20">
+                        <div dangerouslySetInnerHTML={{ __html: previewContent }} />
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                    <p>Upload recipients first to see preview</p>
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
+            
             <DialogFooter>
-              <Button variant="outline" onClick={() => setIsOpen(false)}>
+              <Button variant="outline" onClick={() => {
+                setIsOpen(false);
+                setSelectedTemplateDetails(null);
+                setFormData({ name: "", templateId: "", listId: "" });
+                setRecipients([]);
+                setPreviewRecipients([]);
+              }}>
                 Cancel
               </Button>
               <Button
                 onClick={handleCreate}
+                disabled={isSubmitting || !formData.name || !formData.templateId || recipients.length === 0}
                 className="gradient-primary text-primary-foreground"
               >
-                Create Campaign
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Creating Campaign...
+                  </>
+                ) : (
+                  <>
+                    <Send className="mr-2 h-4 w-4" />
+                    Create Campaign ({recipients.length} recipients)
+                  </>
+                )}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
+      </div>
+
+      {/* Brevo Connection Status Banner */}
+      <div className="rounded-xl border border-success/30 bg-success/5 p-4">
+        <div className="flex items-center gap-3">
+          <CheckCircle className="h-5 w-5 text-success" />
+          <div className="flex-1">
+            <h3 className="font-medium text-foreground">Brevo Connected</h3>
+            <p className="text-sm text-muted-foreground">
+              Ready to send personalized campaigns to your audience
+            </p>
+          </div>
+          <Link to="/dashboard/channels">
+            <Button variant="outline" size="sm">
+              Manage
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Campaigns List */}
@@ -231,44 +811,81 @@ export default function Campaigns() {
           </div>
           <h2 className="mb-2 text-2xl font-semibold">No Campaigns Yet</h2>
           <p className="mb-6 max-w-md text-muted-foreground">
-            Create your first campaign to start reaching your customers.
+            Create your first campaign with personalized content for your audience.
           </p>
+          <Button onClick={() => setIsOpen(true)} className="gradient-primary">
+            <Plus className="mr-2 h-4 w-4" />
+            Create Your First Campaign
+          </Button>
         </div>
       ) : (
         <div className="space-y-4">
-          {campaigns.map((campaign) => (
-            <div
-              key={campaign.id}
-              className="flex items-center justify-between rounded-xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:shadow-elevated"
-            >
-              <div className="flex items-center gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                  <Send className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-semibold">{campaign.name}</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {campaign.sentAt
-                      ? `Sent to ${campaign.recipients} recipients`
-                      : "Draft"}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                {getStatusBadge(campaign.status)}
-                {campaign.status === "draft" && (
-                  <Button
-                    size="sm"
-                    onClick={() => handleSend(campaign.id)}
-                    className="gradient-primary text-primary-foreground"
-                  >
-                    <Send className="mr-1.5 h-3 w-3" />
-                    Send
-                  </Button>
-                )}
-              </div>
+        
+
+{campaigns.map((campaign) => {
+  // Calculate recipient count safely
+  const recipientCount = campaign.recipientCount || 
+                        (campaign.recipients ? 
+                          (Array.isArray(campaign.recipients) ? campaign.recipients.length : 0) : 
+                          campaign.recipients || 0);
+  
+  return (
+    <div
+      key={campaign._id || campaign.id}
+      className="flex items-center justify-between rounded-xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:shadow-elevated"
+    >
+      <div className="flex items-center gap-4">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+          <Send className="h-6 w-6 text-primary" />
+        </div>
+        <div>
+          <h3 className="font-semibold">{campaign.name}</h3>
+          <p className="text-sm text-muted-foreground">
+            {campaign.sentAt
+              ? `Sent on ${new Date(campaign.sentAt).toLocaleDateString()} to ${recipientCount} recipients`
+              : `Draft - ${recipientCount} recipients ready`}
+          </p>
+          {campaign.statistics && campaign.status === "sent" && (
+            <div className="flex gap-3 mt-1 text-xs text-muted-foreground">
+              {/* <span>Open rate: {campaign.statistics.openRate || 0}%</span>
+              <span>Click rate: {campaign.statistics.clickRate || 0}%</span> */}
             </div>
-          ))}
+          )}
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        {getStatusBadge(campaign.status)}
+        {campaign.status === "draft" && (
+          <Button
+            size="sm"
+            onClick={() => handleSend(campaign._id || campaign.id!)}
+            disabled={isSending}
+            className="gradient-primary text-primary-foreground"
+          >
+            {isSending ? (
+              <>
+                <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />
+                Sending...
+              </>
+            ) : (
+              <>
+                <Send className="mr-1.5 h-3 w-3" />
+                Send to {recipientCount}
+              </>
+            )}
+          </Button>
+        )}
+        {campaign.status === "sent" && (
+          <Link to={`/dashboard/campaigns/${campaign._id || campaign.id}/analytics`}>
+            <Button variant="outline" size="sm">
+              View Stats
+            </Button>
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+})}
         </div>
       )}
     </div>

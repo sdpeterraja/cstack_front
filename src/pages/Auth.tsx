@@ -75,7 +75,7 @@ export default function Auth() {
       setErrors(fieldErrors);
       return;
     }
-
+    console.log(signupData)
     setSubmitting(true);
     const success = await signup({
       email: signupData.email,

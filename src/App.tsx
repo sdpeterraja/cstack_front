@@ -16,19 +16,26 @@ import Channels from "./pages/dashboard/Channels";
 import Settings from "./pages/dashboard/Settings";
 import Profile from "./pages/dashboard/Profile";
 import NotFound from "./pages/NotFound";
+import Analytics from "@/pages/dashboard/Analytics";
+import Subscribers from "@/pages/dashboard/subscribers";
+import AnalyticsOverview from "@/pages/dashboard/AnalyticsOverview";
+import TemplatesManagement from "@/pages/dashboard/TemplatesManagement";
+
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
+    <BrowserRouter>   {/* Router must be outer */}
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
+
             <Route
               path="/dashboard"
               element={
@@ -44,13 +51,39 @@ const App = () => (
               <Route path="channels" element={<Channels />} />
               <Route path="profile" element={<Profile />} />
               <Route path="settings" element={<Settings />} />
+              <Route 
+  path="/dashboard/campaigns/:id/analytics" 
+  element={
+    <ProtectedRoute>
+      <Analytics />
+    </ProtectedRoute>
+  } 
+/>
+// Add these routes
+<Route path="/dashboard/subscribers" element={
+  <ProtectedRoute>
+    <Subscribers />
+  </ProtectedRoute>
+} />
+<Route path="/dashboard/analytics" element={
+  <ProtectedRoute>
+    <AnalyticsOverview />
+  </ProtectedRoute>
+} />
+
+<Route path="/dashboard/brevo-templates" element={
+  <ProtectedRoute>
+    <TemplatesManagement />
+  </ProtectedRoute>
+} />
             </Route>
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+
             <Route path="*" element={<NotFound />} />
           </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-    </AuthProvider>
+
+        </TooltipProvider>
+      </AuthProvider>
+    </BrowserRouter>
   </QueryClientProvider>
 );
 

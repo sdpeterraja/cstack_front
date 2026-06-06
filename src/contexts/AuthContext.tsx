@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { User, AuthState, LoginCredentials, SignupCredentials } from '@/types/auth';
 import { api } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
+import { useNavigate } from 'react-router-dom';
 
 interface AuthContextType extends AuthState {
   login: (credentials: LoginCredentials) => Promise<boolean>;
@@ -16,11 +17,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const isAuthenticated = !!user && !!token;
 
-  // Check for existing session on mount
+  console.log("RENDER →", { user, token, isAuthenticated, isLoading });
+
+  // Restore session on mount
   useEffect(() => {
+    console.log("RESTORE SESSION");
     const storedToken = localStorage.getItem('auth_token');
     const storedUser = localStorage.getItem('auth_user');
 
@@ -36,21 +41,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(false);
   }, []);
 
+  // Auto-redirect when auth becomes ready
+  useEffect(() => {
+    console.log("EFFECT CHECK →", { isAuthenticated, isLoading });
+    if (isAuthenticated && !isLoading) {
+      console.log("Redirecting to /dashboard");
+      if (location.pathname === '/auth' || location.pathname === '/login' || location.pathname === '/') {
+      navigate('/dashboard', { replace: true });
+    }
+    }
+  }, [isAuthenticated, isLoading, navigate]);
+
+  // -------- LOGIN --------
   const login = useCallback(async (credentials: LoginCredentials): Promise<boolean> => {
     try {
       setIsLoading(true);
+      console.log("LOGIN START");
+
       const response = await api.login(credentials.email, credentials.password);
-      
-      setUser(response.user);
-      setToken(response.token);
-      localStorage.setItem('auth_token', response.token);
-      localStorage.setItem('auth_user', JSON.stringify(response.user));
-      
+      console.log("LOGIN RESPONSE →", response);
+
+      if (!response.success) {
+        toast({
+          title: 'Login failed',
+          description: response.message || 'Unknown error',
+          variant: 'destructive',
+        });
+        return false;
+      }
+
+      const { user, token } = response.data;
+
+      setUser(user);
+      setToken(token);
+      localStorage.setItem('auth_token', token);
+      localStorage.setItem('auth_user', JSON.stringify(user));
+
       toast({
         title: 'Welcome back!',
         description: 'You have successfully logged in.',
       });
-      
+
       return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Login failed';
@@ -62,24 +93,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return false;
     } finally {
       setIsLoading(false);
+      console.log("LOGIN FINISHED");
     }
   }, [toast]);
 
+  // -------- SIGNUP --------
   const signup = useCallback(async (credentials: SignupCredentials): Promise<boolean> => {
     try {
       setIsLoading(true);
-      const response = await api.signup(credentials.email, credentials.password, credentials.name);
-      
-      setUser(response.user);
-      setToken(response.token);
-      localStorage.setItem('auth_token', response.token);
-      localStorage.setItem('auth_user', JSON.stringify(response.user));
-      
+      console.log("SIGNUP START");
+
+      const response = await api.register(
+     credentials.name,
+  credentials.email,
+  credentials.password
+      );
+      console.log("SIGNUP RESPONSE →", response);
+
+      if (!response.success) {
+        toast({
+          title: 'Signup failed',
+          description: response.data.message || 'Unknown error',
+          variant: 'destructive',
+        });
+        return false;
+      }
+
+      const { user, token } = response.data;
+
+      setUser(user);
+      setToken(token);
+      localStorage.setItem('auth_token', token);
+      localStorage.setItem('auth_user', JSON.stringify(user));
+
       toast({
         title: 'Account created!',
         description: 'Welcome to the platform.',
       });
-      
+
       return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Signup failed';
@@ -91,28 +142,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return false;
     } finally {
       setIsLoading(false);
+      console.log("SIGNUP FINISHED");
     }
   }, [toast]);
 
+  // -------- LOGOUT --------
   const logout = useCallback(async () => {
     try {
       await api.logout();
     } catch {
-      // Continue with local logout even if API fails
+      // ignore API failure
     } finally {
       setUser(null);
       setToken(null);
       localStorage.removeItem('auth_token');
       localStorage.removeItem('auth_user');
+
       toast({
         title: 'Logged out',
         description: 'You have been logged out successfully.',
       });
+
+      navigate('/auth', { replace: true });
     }
-  }, [toast]);
+  }, [toast, navigate]);
 
   return (
-    <AuthContext.Provider value={{ user, token, isAuthenticated, isLoading, login, signup, logout }}>
+    <AuthContext.Provider
+      value={{ user, token, isAuthenticated, isLoading, login, signup, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -120,7 +178,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (context === undefined) {
+  if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
