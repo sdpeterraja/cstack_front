@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Mail, Lock, User, Loader2 } from 'lucide-react';
+import { Mail, Lock, User, Loader2, Building } from 'lucide-react';
 import { z } from 'zod';
 
 const loginSchema = z.object({
@@ -16,6 +16,7 @@ const loginSchema = z.object({
 
 const signupSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').optional(),
+  organizationName: z.string().min(2, 'Organisation name must be at least 2 characters').optional(),
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   confirmPassword: z.string(),
@@ -29,7 +30,7 @@ export default function Auth() {
   const { login, signup, isAuthenticated, isLoading } = useAuth();
   
   const [loginData, setLoginData] = useState({ email: '', password: '' });
-  const [signupData, setSignupData] = useState({ name: '', email: '', password: '', confirmPassword: '' });
+  const [signupData, setSignupData] = useState({ name: '', organizationName: '', email: '', password: '', confirmPassword: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -81,6 +82,7 @@ export default function Auth() {
       email: signupData.email,
       password: signupData.password,
       name: signupData.name || undefined,
+      organizationName: signupData.organizationName || undefined,
     });
     setSubmitting(false);
 
@@ -172,6 +174,21 @@ export default function Auth() {
                     />
                   </div>
                   {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signup-org">Organisation Name (optional)</Label>
+                  <div className="relative">
+                    <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="signup-org"
+                      type="text"
+                      placeholder="Enter organisation name"
+                      className="pl-10"
+                      value={signupData.organizationName}
+                      onChange={(e) => setSignupData({ ...signupData, organizationName: e.target.value })}
+                    />
+                  </div>
+                  {errors.organizationName && <p className="text-sm text-destructive">{errors.organizationName}</p>}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="signup-email">Email</Label>

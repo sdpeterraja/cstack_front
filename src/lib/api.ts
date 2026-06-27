@@ -73,10 +73,10 @@ class ApiService {
     return response;
   }
 
-  async register(name: string, email: string, password: string) {
+  async register(name: string, email: string, password: string, organizationName?: string) {
     const response = await this.request<{ success: boolean; data: { user: any; token: string } }>('/api/user/register', {
       method: 'POST',
-      body: { name, email, password },
+      body: { name, email, password, organizationName },
     });
     
     if (response.success && response.data.token) {
@@ -151,6 +151,12 @@ class ApiService {
   async disconnectBrevo() {
     return this.request<{ success: boolean }>('/api/brevo/disconnect', {
       method: 'POST',
+      requiresAuth: true,
+    });
+  }
+
+  async getBrevoTransactions(limit?: number) {
+    return this.request<{ success: boolean; data: any }>('/api/brevo/transactions' + (limit ? `?limit=${limit}` : ''), {
       requiresAuth: true,
     });
   }
@@ -231,6 +237,25 @@ class ApiService {
   }
 
   // ================= CAMPAIGNS =================
+
+  async getCampaigns(params?: Record<string, string | number>) {
+    let queryString = '';
+    if (params) {
+      const searchParams = new URLSearchParams();
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          searchParams.append(key, String(value));
+        }
+      });
+      const str = searchParams.toString();
+      if (str) {
+        queryString = `?${str}`;
+      }
+    }
+    return this.request<{ success: boolean; data: any[]; pagination?: any }>(`/api/campaigns${queryString}`, {
+      requiresAuth: true,
+    });
+  }
 
   async createCampaign(data: any) {
     const response = await this.request<{ success: boolean; data: any }>('/api/campaigns', {
@@ -509,6 +534,13 @@ async getOverallStats() {
     });
   }
 
+  async getOverviewAnalytics(period?: string) {
+    const endpoint = period ? `/api/analytics/overview?period=${period}` : '/api/analytics/overview';
+    return this.request<{ success: boolean; data: any }>(endpoint, {
+      requiresAuth: true,
+    });
+  }
+
   async getCampaignAnalytics(campaignId: string) {
     return this.request<{ success: boolean; data: any }>(`/api/analytics/campaigns/${campaignId}`, {
       requiresAuth: true,
@@ -658,9 +690,183 @@ async deleteBrevoCampaignTemplate(id: number) {
     requiresAuth: true,
   });
 }
+
+// ================= SEGMENTS =================
+async getSegments() {
+  return this.request<{ success: boolean; data: any[] }>('/api/subscribers/segments', {
+    requiresAuth: true,
+  });
 }
 
+async createSegment(data: { name: string; description?: string; conditions: any }) {
+  return this.request<{ success: boolean; data: any }>('/api/subscribers/segments', {
+    method: 'POST',
+    body: data,
+    requiresAuth: true,
+  });
+}
 
+async updateSegment(id: string, data: { name?: string; description?: string; conditions?: any }) {
+  return this.request<{ success: boolean; data: any }>(`/api/subscribers/segments/${id}`, {
+    method: 'PUT',
+    body: data,
+    requiresAuth: true,
+  });
+}
 
+async deleteSegment(id: string) {
+  return this.request<{ success: boolean }>(`/api/subscribers/segments/${id}`, {
+    method: 'DELETE',
+    requiresAuth: true,
+  });
+}
+
+async getSubscribersBySegment(segmentId: string, page?: number, limit?: number) {
+  return this.request<{ success: boolean; data: any[]; pagination?: any }>(
+    `/api/subscribers/segments/${segmentId}/subscribers?page=${page || 1}&limit=${limit || 20}`,
+    {
+      requiresAuth: true,
+    }
+  );
+}
+
+// ================= AUTOMATIONS =================
+async getAutomations() {
+  return this.request<{ success: boolean; data: any[] }>('/api/automations', {
+    requiresAuth: true,
+  });
+}
+
+async getAutomation(id: string) {
+  return this.request<{ success: boolean; data: any }>(`/api/automations/${id}`, {
+    requiresAuth: true,
+  });
+}
+
+async createAutomation(data: { name: string; description?: string; status?: string; nodes: any }) {
+  return this.request<{ success: boolean; data: any }>('/api/automations', {
+    method: 'POST',
+    body: data,
+    requiresAuth: true,
+  });
+}
+
+async updateAutomation(id: string, data: { name?: string; description?: string; status?: string; nodes?: any }) {
+  return this.request<{ success: boolean; data: any }>(`/api/automations/${id}`, {
+    method: 'PUT',
+    body: data,
+    requiresAuth: true,
+  });
+}
+
+  async deleteAutomation(id: string) {
+    return this.request<{ success: boolean }>(`/api/automations/${id}`, {
+      method: 'DELETE',
+      requiresAuth: true,
+    });
+  }
+
+  // ================= WHATSAPP =================
+  async getWhatsAppConfig() {
+    return this.request<any>('/api/whatsapp/config', {
+      requiresAuth: true,
+    });
+  }
+
+  async saveWhatsAppConfig(data: any) {
+    return this.request<{ success: boolean; config: any }>('/api/whatsapp/config', {
+      method: 'POST',
+      body: data,
+      requiresAuth: true,
+    });
+  }
+
+  async getWhatsAppTemplates() {
+    return this.request<any[]>('/api/whatsapp/templates', {
+      requiresAuth: true,
+    });
+  }
+
+  async createWhatsAppTemplate(data: any) {
+    return this.request<any>('/api/whatsapp/templates', {
+      method: 'POST',
+      body: data,
+      requiresAuth: true,
+    });
+  }
+
+  async deleteWhatsAppTemplate(id: string) {
+    return this.request<{ success: boolean }>(`/api/whatsapp/templates/${id}`, {
+      method: 'DELETE',
+      requiresAuth: true,
+    });
+  }
+
+  async getWhatsAppCampaigns() {
+    return this.request<any[]>('/api/whatsapp/campaigns', {
+      requiresAuth: true,
+    });
+  }
+
+  async createWhatsAppCampaign(data: any) {
+    return this.request<any>('/api/whatsapp/campaigns', {
+      method: 'POST',
+      body: data,
+      requiresAuth: true,
+    });
+  }
+
+  async deleteWhatsAppCampaign(id: string) {
+    return this.request<{ success: boolean }>(`/api/whatsapp/campaigns/${id}`, {
+      method: 'DELETE',
+      requiresAuth: true,
+    });
+  }
+
+  async toggleWhatsAppCampaign(id: string, status: 'RUNNING' | 'PAUSED') {
+    return this.request<any>(`/api/whatsapp/campaigns/${id}`, {
+      method: 'PATCH',
+      body: { status },
+      requiresAuth: true,
+    });
+  }
+
+  async getWhatsAppWebhookLogs() {
+    return this.request<any[]>('/api/whatsapp/webhook-logs', {
+      requiresAuth: true,
+    });
+  }
+
+  async clearWhatsAppWebhookLogs() {
+    return this.request<{ success: boolean }>('/api/whatsapp/webhook-logs', {
+      method: 'DELETE',
+      requiresAuth: true,
+    });
+  }
+
+  async triggerWhatsAppSimulation(phone: string, status: 'sent' | 'delivered' | 'read' | 'failed', campaignId: string) {
+    return this.request<{ success: boolean; result: any }>('/api/whatsapp/webhook/simulate', {
+      method: 'POST',
+      body: { phone, status, campaignId },
+      requiresAuth: true,
+    });
+  }
+
+  async simulateWhatsAppReply(phone: string, message: string) {
+    return this.request<{ success: boolean; processedItems: number; triggeredRuns: string[] }>('/api/whatsapp/webhook/simulate-reply', {
+      method: 'POST',
+      body: { phone, message },
+      requiresAuth: true,
+    });
+  }
+
+  async generateAITemplate(prompt: string, model: string) {
+    return this.request<{ success: boolean; data: any }>('/api/ai/generate-template', {
+      method: 'POST',
+      body: { prompt, model },
+      requiresAuth: true,
+    });
+  }
+}
 
 export const api = new ApiService();

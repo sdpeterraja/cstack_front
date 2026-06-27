@@ -36,6 +36,7 @@ import {
   X,
   Eye,
   Copy,
+  Search,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -123,14 +124,45 @@ export default function Campaigns() {
     name: "",
     templateId: "",
     listId: "",
+    replyTo: "",
   });
 
-  // Check Brevo connection and fetch data on mount
+  const [searchTerm, setSearchTerm] = useState("");
+  const [periodFilter, setPeriodFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+
+  // Debounced search term
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+    }, 400);
+    return () => clearTimeout(handler);
+  }, [searchTerm]);
+
+  // Check Brevo connection and fetch templates on mount
   useEffect(() => {
     checkBrevoConnection();
-    fetchCampaigns();
     fetchTemplates();
   }, []);
+
+  // Fetch campaigns on state change
+  useEffect(() => {
+    fetchCampaigns();
+  }, [debouncedSearch, periodFilter, typeFilter, statusFilter, currentPage, pageSize]);
+
+  // Reset to first page when any filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, periodFilter, typeFilter, statusFilter]);
 
   // Update placeholders when template changes
   useEffect(() => {
@@ -166,9 +198,22 @@ export default function Campaigns() {
   const fetchCampaigns = async () => {
     try {
       setIsLoading(true);
-      const response = await api.getCampaigns();
+      const params: Record<string, string | number> = {
+        page: currentPage,
+        limit: pageSize,
+      };
+      if (debouncedSearch) params.search = debouncedSearch;
+      if (periodFilter !== "all") params.period = periodFilter;
+      if (typeFilter !== "all") params.type = typeFilter;
+      if (statusFilter !== "all") params.status = statusFilter;
+
+      const response = await api.getCampaigns(params);
       if (response.success) {
         setCampaigns(response.data || []);
+        if (response.pagination) {
+          setTotalPages(response.pagination.pages || 1);
+          setTotalItems(response.pagination.total || 0);
+        }
       }
     } catch (error) {
       console.error('Failed to fetch campaigns:', error);
@@ -180,6 +225,8 @@ export default function Campaigns() {
       setIsLoading(false);
     }
   };
+
+
 
   const fetchTemplates = async () => {
     try {
@@ -377,6 +424,7 @@ export default function Campaigns() {
       const newCampaign = {
         name: formData.name,
         subject: selectedTemplate.subject,
+        replyTo: formData.replyTo || null,
         templateId: formData.templateId,
         content: selectedTemplate.content,
         status: "draft",
@@ -396,7 +444,7 @@ export default function Campaigns() {
         
         toast.success(`Campaign created with ${personalizedEmails.length} recipients`);
         setIsOpen(false);
-        setFormData({ name: "", templateId: "", listId: "" });
+        setFormData({ name: "", templateId: "", listId: "", replyTo: "" });
         setSelectedTemplateDetails(null);
         setRecipients([]);
         setPreviewRecipients([]);
@@ -589,6 +637,20 @@ export default function Campaigns() {
                 </div>
                 
                 <div className="space-y-2">
+                  <Label htmlFor="replyTo">Reply To (Email Address)</Label>
+                  <Input
+                    id="replyTo"
+                    type="email"
+                    placeholder="e.g., support@yourcompany.com (Optional)"
+                    value={formData.replyTo}
+                    onChange={(e) => setFormData({ ...formData, replyTo: e.target.value })}
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    When customers reply to this campaign, responses will be routed to this email address.
+                  </p>
+                </div>
+                
+                <div className="space-y-2">
                   <Label>Select Template</Label>
                   <Select
                     value={formData.templateId}
@@ -757,7 +819,7 @@ export default function Campaigns() {
               <Button variant="outline" onClick={() => {
                 setIsOpen(false);
                 setSelectedTemplateDetails(null);
-                setFormData({ name: "", templateId: "", listId: "" });
+                setFormData({ name: "", templateId: "", listId: "", replyTo: "" });
                 setRecipients([]);
                 setPreviewRecipients([]);
               }}>
@@ -803,89 +865,231 @@ export default function Campaigns() {
         </div>
       </div>
 
-      {/* Campaigns List */}
-      {campaigns.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-16 text-center">
-          <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/10">
-            <Send className="h-10 w-10 text-primary" />
+      {/* Filters and Controls */}
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between rounded-xl border border-border bg-card p-4 shadow-card">
+        <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+          {/* Search bar */}
+          <div className="relative flex-1">
+            <Input
+              type="text"
+              placeholder="Search campaigns..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9"
+            />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           </div>
-          <h2 className="mb-2 text-2xl font-semibold">No Campaigns Yet</h2>
-          <p className="mb-6 max-w-md text-muted-foreground">
-            Create your first campaign with personalized content for your audience.
-          </p>
-          <Button onClick={() => setIsOpen(true)} className="gradient-primary">
-            <Plus className="mr-2 h-4 w-4" />
-            Create Your First Campaign
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-4">
-        
 
-{campaigns.map((campaign) => {
-  // Calculate recipient count safely
-  const recipientCount = campaign.recipientCount || 
-                        (campaign.recipients ? 
-                          (Array.isArray(campaign.recipients) ? campaign.recipients.length : 0) : 
-                          campaign.recipients || 0);
-  
-  return (
-    <div
-      key={campaign._id || campaign.id}
-      className="flex items-center justify-between rounded-xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:shadow-elevated"
-    >
-      <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-          <Send className="h-6 w-6 text-primary" />
-        </div>
-        <div>
-          <h3 className="font-semibold">{campaign.name}</h3>
-          <p className="text-sm text-muted-foreground">
-            {campaign.sentAt
-              ? `Sent on ${new Date(campaign.sentAt).toLocaleDateString()} to ${recipientCount} recipients`
-              : `Draft - ${recipientCount} recipients ready`}
-          </p>
-          {campaign.statistics && campaign.status === "sent" && (
-            <div className="flex gap-3 mt-1 text-xs text-muted-foreground">
-              {/* <span>Open rate: {campaign.statistics.openRate || 0}%</span>
-              <span>Click rate: {campaign.statistics.clickRate || 0}%</span> */}
-            </div>
+          {/* Date select */}
+          <div className="w-full sm:w-[160px]">
+            <Select value={periodFilter} onValueChange={setPeriodFilter}>
+              <SelectTrigger>
+                <SelectValue placeholder="Date Range" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Dates</SelectItem>
+                <SelectItem value="7">Last 7 Days</SelectItem>
+                <SelectItem value="30">Last 30 Days</SelectItem>
+                <SelectItem value="90">Last 90 Days</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Type select */}
+          <div className="w-full sm:w-[160px]">
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
+              <SelectTrigger>
+                <SelectValue placeholder="Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="regular">Regular</SelectItem>
+                <SelectItem value="personalized">Personalized</SelectItem>
+                <SelectItem value="automated">Automated</SelectItem>
+                <SelectItem value="ab_test">A/B Test</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Status select */}
+          <div className="w-full sm:w-[160px]">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger>
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="draft">Draft</SelectItem>
+                <SelectItem value="scheduled">Scheduled</SelectItem>
+                <SelectItem value="sent">Sent</SelectItem>
+                <SelectItem value="failed">Failed</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          {(searchTerm || periodFilter !== "all" || typeFilter !== "all" || statusFilter !== "all") && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setSearchTerm("");
+                setPeriodFilter("all");
+                setTypeFilter("all");
+                setStatusFilter("all");
+              }}
+              size="sm"
+              className="text-xs"
+            >
+              Clear
+            </Button>
           )}
         </div>
       </div>
-      <div className="flex items-center gap-3">
-        {getStatusBadge(campaign.status)}
-        {campaign.status === "draft" && (
-          <Button
-            size="sm"
-            onClick={() => handleSend(campaign._id || campaign.id!)}
-            disabled={isSending}
-            className="gradient-primary text-primary-foreground"
-          >
-            {isSending ? (
-              <>
-                <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />
-                Sending...
-              </>
-            ) : (
-              <>
-                <Send className="mr-1.5 h-3 w-3" />
-                Send to {recipientCount}
-              </>
-            )}
-          </Button>
-        )}
-        {campaign.status === "sent" && (
-          <Link to={`/dashboard/campaigns/${campaign._id || campaign.id}/analytics`}>
-            <Button variant="outline" size="sm">
-              View Stats
+
+      {/* Campaigns List */}
+      {campaigns.length === 0 ? (
+        (searchTerm || periodFilter !== "all" || typeFilter !== "all" || statusFilter !== "all") ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-16 text-center">
+            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-muted">
+              <Search className="h-10 w-10 text-muted-foreground" />
+            </div>
+            <h2 className="mb-2 text-2xl font-semibold">No Campaigns Found</h2>
+            <p className="mb-6 max-w-md text-muted-foreground">
+              No campaigns match your search query or filter parameters. Try clearing your filters.
+            </p>
+            <Button 
+              onClick={() => {
+                setSearchTerm("");
+                setPeriodFilter("all");
+                setTypeFilter("all");
+                setStatusFilter("all");
+              }} 
+              className="gradient-primary"
+            >
+              Clear Filters
             </Button>
-          </Link>
-        )}
-      </div>
-    </div>
-  );
-})}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-16 text-center">
+            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/10">
+              <Send className="h-10 w-10 text-primary" />
+            </div>
+            <h2 className="mb-2 text-2xl font-semibold">No Campaigns Yet</h2>
+            <p className="mb-6 max-w-md text-muted-foreground">
+              Create your first campaign with personalized content for your audience.
+            </p>
+            <Button onClick={() => setIsOpen(true)} className="gradient-primary">
+              <Plus className="mr-2 h-4 w-4" />
+              Create Your First Campaign
+            </Button>
+          </div>
+        )
+      ) : (
+        <div className="space-y-4">
+          {campaigns.map((campaign) => {
+            // Calculate recipient count safely
+            const recipientCount = campaign.recipientCount || 
+                                  (campaign.recipients ? 
+                                    (Array.isArray(campaign.recipients) ? campaign.recipients.length : 0) : 
+                                    campaign.recipients || 0);
+            
+            return (
+              <div
+                key={campaign._id || campaign.id}
+                className="flex items-center justify-between rounded-xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:shadow-elevated"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+                    <Send className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">{campaign.name}</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {campaign.sentAt
+                        ? `Sent on ${new Date(campaign.sentAt).toLocaleDateString()} to ${recipientCount} recipients`
+                        : `Draft - ${recipientCount} recipients ready`}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  {getStatusBadge(campaign.status)}
+                  {campaign.status === "draft" && (
+                    <Button
+                      size="sm"
+                      onClick={() => handleSend(campaign._id || campaign.id!)}
+                      disabled={isSending}
+                      className="gradient-primary text-primary-foreground"
+                    >
+                      {isSending ? (
+                        <>
+                          <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />
+                          Sending...
+                        </>
+                      ) : (
+                        <>
+                          <Send className="mr-1.5 h-3 w-3" />
+                          Send to {recipientCount}
+                        </>
+                      )}
+                    </Button>
+                  )}
+                  {campaign.status === "sent" && (
+                    <Link to={`/dashboard/campaigns/${campaign._id || campaign.id}/analytics`}>
+                      <Button variant="outline" size="sm">
+                        View Stats
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Pagination Controls */}
+          {totalItems > 0 && (
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-border bg-card p-4 shadow-card">
+              <div className="text-sm text-muted-foreground">
+                Showing <span className="font-medium">{Math.min((currentPage - 1) * pageSize + 1, totalItems)}</span> to{" "}
+                <span className="font-medium">{Math.min(currentPage * pageSize, totalItems)}</span> of{" "}
+                <span className="font-medium">{totalItems}</span> campaigns
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Show</span>
+                  <Select value={String(pageSize)} onValueChange={(val) => setPageSize(Number(val))}>
+                    <SelectTrigger className="w-[80px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="20">20</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                  >
+                    Previous
+                  </Button>
+                  <span className="text-sm">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                    disabled={currentPage === totalPages}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

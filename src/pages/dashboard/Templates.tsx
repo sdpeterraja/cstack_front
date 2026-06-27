@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { Reader, renderToStaticMarkup } from "@usewaypoint/email-builder";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -62,6 +63,7 @@ interface Template {
   subject: string;
   content: string;
   previewImage?: string;
+  jsonState?: string;
   category: "promotional" | "transactional" | "newsletter" | "abandoned" | "welcome" | "shipping" | "logistics";
   tags: string[];
   usageCount: number;
@@ -461,6 +463,44 @@ const sampleTemplates: Template[] = [
   },
 ];
 
+const defaultBuilderState = {
+  root: {
+    type: 'EmailLayout',
+    data: {
+      backdropColor: '#f8fafc',
+      canvasColor: '#ffffff',
+      textColor: '#334155',
+      fontFamily: 'MODERN_SANS',
+      childrenIds: ['block-welcome-header', 'block-welcome-text']
+    }
+  },
+  'block-welcome-header': {
+    type: 'Heading',
+    data: {
+      style: {
+        textAlign: 'center',
+        padding: { top: 24, bottom: 8, left: 24, right: 24 }
+      },
+      props: {
+        text: 'Welcome to MailFlow!',
+        level: 'h1'
+      }
+    }
+  },
+  'block-welcome-text': {
+    type: 'Text',
+    data: {
+      style: {
+        textAlign: 'center',
+        padding: { top: 8, bottom: 24, left: 24, right: 24 }
+      },
+      props: {
+        text: 'Start designing beautiful emails with our visual builder.'
+      }
+    }
+  }
+};
+
 export default function Templates() {
   const [templates, setTemplates] = useState<Template[]>(sampleTemplates);
   const [isOpen, setIsOpen] = useState(false);
@@ -472,6 +512,11 @@ export default function Templates() {
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
+  const [editorType, setEditorType] = useState<"html" | "visual">("visual");
+  const [builderState, setBuilderState] = useState<any>(defaultBuilderState);
+  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
+  
   const [formData, setFormData] = useState({
     name: "",
     subject: "",
@@ -480,6 +525,38 @@ export default function Templates() {
     tags: "",
     previewImage: "",
   });
+
+  // Canva Designs Selector State
+  const [showCanvaSelector, setShowCanvaSelector] = useState(false);
+  const [canvaTarget, setCanvaTarget] = useState<'preview' | { blockId: string } | null>(null);
+  const [canvaDesigns, setCanvaDesigns] = useState<any[]>([]);
+
+  const openCanvaSelector = (target: 'preview' | { blockId: string }) => {
+    const saved = localStorage.getItem("cached_canva_designs");
+    if (saved) {
+      try {
+        setCanvaDesigns(JSON.parse(saved));
+      } catch (e) {
+        console.error(e);
+      }
+    } else {
+      setCanvaDesigns([]);
+    }
+    setCanvaTarget(target);
+    setShowCanvaSelector(true);
+  };
+
+  const handleSelectCanvaDesign = (imageUrl: string) => {
+    if (canvaTarget === 'preview') {
+      setFormData(prev => ({ ...prev, previewImage: imageUrl }));
+      toast.success("Canva design applied as template preview!");
+    } else if (canvaTarget && typeof canvaTarget === 'object' && canvaTarget.blockId) {
+      updateBlockData(canvaTarget.blockId, ['props', 'url'], imageUrl);
+      toast.success("Canva design inserted into template!");
+    }
+    setShowCanvaSelector(false);
+    setCanvaTarget(null);
+  };
 
   // Try to fetch templates from backend, fall back to sample templates
   useEffect(() => {
@@ -521,40 +598,219 @@ export default function Templates() {
     }
   };
 
+  const addBlock = (type: string) => {
+    const blockId = `block-${Date.now()}`;
+    let data: any = {};
+    
+    if (type === 'Heading') {
+      data = {
+        style: {
+          textAlign: 'left',
+          padding: { top: 16, bottom: 8, left: 24, right: 24 }
+        },
+        props: {
+          text: 'New Heading',
+          level: 'h2'
+        }
+      };
+    } else if (type === 'Text') {
+      data = {
+        style: {
+          textAlign: 'left',
+          padding: { top: 8, bottom: 8, left: 24, right: 24 }
+        },
+        props: {
+          text: 'Write some text here...'
+        }
+      };
+    } else if (type === 'Button') {
+      data = {
+        style: {
+          textAlign: 'center',
+          padding: { top: 16, bottom: 16, left: 24, right: 24 }
+        },
+        props: {
+          text: 'Click Here',
+          url: 'https://example.com',
+          backgroundColor: '#6366f1',
+          textColor: '#ffffff',
+          borderRadius: 6
+        }
+      };
+    } else if (type === 'Image') {
+      data = {
+        style: {
+          textAlign: 'center',
+          padding: { top: 16, bottom: 16, left: 24, right: 24 }
+        },
+        props: {
+          url: 'https://images.unsplash.com/photo-1557200134-90327ee9fafa?w=600',
+          alt: 'Image description',
+          width: '100%'
+        }
+      };
+    } else if (type === 'Divider') {
+      data = {
+        style: {
+          padding: { top: 16, bottom: 16, left: 24, right: 24 }
+        },
+        props: {
+          color: '#e2e8f0'
+        }
+      };
+    } else if (type === 'Spacer') {
+      data = {
+        style: {
+          padding: { top: 0, bottom: 0, left: 0, right: 0 }
+        },
+        props: {
+          height: 24
+        }
+      };
+    }
+
+    setBuilderState(prev => {
+      const newState = {
+        ...prev,
+        [blockId]: { type, data }
+      };
+      newState.root.data.childrenIds = [...newState.root.data.childrenIds, blockId];
+      return newState;
+    });
+    
+    setSelectedBlockId(blockId);
+    toast.success(`Added ${type} block`);
+  };
+
+  const moveBlock = (blockId: string, direction: 'up' | 'down') => {
+    setBuilderState(prev => {
+      const childrenIds = [...prev.root.data.childrenIds];
+      const index = childrenIds.indexOf(blockId);
+      if (index === -1) return prev;
+      
+      if (direction === 'up' && index > 0) {
+        childrenIds[index] = childrenIds[index - 1];
+        childrenIds[index - 1] = blockId;
+      } else if (direction === 'down' && index < childrenIds.length - 1) {
+        childrenIds[index] = childrenIds[index + 1];
+        childrenIds[index + 1] = blockId;
+      }
+      
+      return {
+        ...prev,
+        root: {
+          ...prev.root,
+          data: {
+            ...prev.root.data,
+            childrenIds
+          }
+        }
+      };
+    });
+  };
+
+  const deleteBlock = (blockId: string) => {
+    setBuilderState(prev => {
+      const newState = { ...prev };
+      delete newState[blockId];
+      newState.root.data.childrenIds = newState.root.data.childrenIds.filter(id => id !== blockId);
+      return newState;
+    });
+    if (selectedBlockId === blockId) {
+      setSelectedBlockId(null);
+    }
+    toast.success('Block deleted');
+  };
+
+  const updateBlockData = (blockId: string, keyPath: string[], value: any) => {
+    setBuilderState(prev => {
+      const block = prev[blockId];
+      if (!block) return prev;
+      
+      const updatedBlock = JSON.parse(JSON.stringify(block));
+      
+      let current = updatedBlock.data;
+      for (let i = 0; i < keyPath.length - 1; i++) {
+        const key = keyPath[i];
+        if (!current[key]) {
+          current[key] = {};
+        }
+        current = current[key];
+      }
+      current[keyPath[keyPath.length - 1]] = value;
+      
+      return {
+        ...prev,
+        [blockId]: updatedBlock
+      };
+    });
+  };
+
+  const updateRootData = (key: string, value: any) => {
+    setBuilderState(prev => {
+      return {
+        ...prev,
+        root: {
+          ...prev.root,
+          data: {
+            ...prev.root.data,
+            [key]: value
+          }
+        }
+      };
+    });
+  };
+
   const handleSave = async () => {
-    if (!formData.name || !formData.subject || !formData.content) {
-      toast.error("Please fill in all fields");
+    if (!formData.name || !formData.subject) {
+      toast.error("Please enter Name and Subject");
       return;
+    }
+
+    let finalContent = formData.content;
+    let finalJsonState = "";
+
+    if (editorType === "visual") {
+      try {
+        const compiledHtml = renderToStaticMarkup(builderState, { rootBlockId: "root" });
+        finalContent = compiledHtml;
+        finalJsonState = JSON.stringify(builderState);
+      } catch (e) {
+        console.error("Failed to compile HTML from builderState:", e);
+        toast.error("Failed to compile visual design");
+        return;
+      }
+    } else {
+      if (!formData.content) {
+        toast.error("Please fill in email content");
+        return;
+      }
     }
 
     setSubmitting(true);
     const tagsArray = formData.tags.split(",").map(tag => tag.trim()).filter(tag => tag);
 
     try {
+      const payload = {
+        name: formData.name,
+        subject: formData.subject,
+        content: finalContent,
+        category: formData.category,
+        tags: tagsArray,
+        previewImage: formData.previewImage,
+        jsonState: finalJsonState,
+      };
+
       if (editingTemplate) {
         const templateId = editingTemplate._id || editingTemplate.id;
-        const response = await api.updateTemplate(templateId!, {
-          name: formData.name,
-          subject: formData.subject,
-          content: formData.content,
-          category: formData.category,
-          tags: tagsArray,
-          previewImage: formData.previewImage,
-        });
+        const response = await api.updateTemplate(templateId!, payload);
         
         if (response.success) {
           await fetchTemplates();
           toast.success("Template updated successfully");
         }
       } else {
-        const response = await api.createTemplate({
-          name: formData.name,
-          subject: formData.subject,
-          content: formData.content,
-          category: formData.category,
-          tags: tagsArray,
-          previewImage: formData.previewImage,
-        });
+        const response = await api.createTemplate(payload);
         
         if (response.success) {
           await fetchTemplates();
@@ -583,6 +839,23 @@ export default function Templates() {
       tags: template.tags.join(", "),
       previewImage: template.previewImage || "",
     });
+
+    if (template.jsonState) {
+      try {
+        const parsedState = JSON.parse(template.jsonState);
+        setBuilderState(parsedState);
+        setEditorType("visual");
+      } catch (e) {
+        console.error("Failed to parse jsonState:", e);
+        setEditorType("html");
+        setBuilderState(defaultBuilderState);
+      }
+    } else {
+      setEditorType("html");
+      setBuilderState(defaultBuilderState);
+    }
+    
+    setSelectedBlockId(null);
     setIsOpen(true);
   };
 
@@ -729,151 +1002,877 @@ export default function Templates() {
                 onClick={() => {
                   setEditingTemplate(null);
                   setFormData({ name: "", subject: "", content: "", category: "promotional", tags: "", previewImage: "" });
+                  setEditorType("visual");
+                  setBuilderState(defaultBuilderState);
+                  setSelectedBlockId(null);
                 }}
               >
                 <Plus className="mr-2 h-4 w-4" />
                 Create Template
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle className="text-2xl">
-                  {editingTemplate ? "Edit Template" : "Create New Template"}
-                </DialogTitle>
-                <DialogDescription>
-                  Design a professional email template with dynamic content for e-commerce, shipping & logistics
-                </DialogDescription>
-              </DialogHeader>
-              
-              <Tabs defaultValue="content" className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
-                  <TabsTrigger value="content">Content</TabsTrigger>
-                  <TabsTrigger value="media">Media</TabsTrigger>
-                  <TabsTrigger value="settings">Settings</TabsTrigger>
-                </TabsList>
-                
-                <TabsContent value="content" className="space-y-4 mt-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="name">Template Name</Label>
-                      <Input
-                        id="name"
-                        placeholder="e.g., Shipping Confirmation"
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="category">Category</Label>
-                      <Select value={formData.category} onValueChange={(value: any) => setFormData({ ...formData, category: value })}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {templateCategories.map(cat => (
-                            <SelectItem key={cat.value} value={cat.value}>
-                              <div className="flex items-center gap-2">
-                                <cat.icon className="h-4 w-4" />
-                                {cat.label}
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+            <DialogContent className="max-w-[95vw] w-[95vw] h-[95vh] max-h-[95vh] flex flex-col p-6 overflow-hidden">
+              <DialogHeader className="pb-4 border-b border-border flex-shrink-0">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div>
+                    <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent flex items-center gap-2">
+                      <Mail className="h-6 w-6" />
+                      {editingTemplate ? "Edit Email Template" : "Create Email Template"}
+                    </DialogTitle>
+                    <DialogDescription>
+                      Design dynamic email templates for e-commerce, shipping & logistics using our visual or code editors
+                    </DialogDescription>
                   </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="subject">Email Subject</Label>
-                    <Input
-                      id="subject"
-                      placeholder="e.g., Your order #{{order_number}} has shipped!"
-                      value={formData.subject}
-                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label>Quick Placeholders</Label>
-                    <div className="flex flex-wrap gap-2">
-                      {placeholders.map((p) => (
-                        <Button
-                          key={p.value}
-                          variant="outline"
-                          size="sm"
-                          onClick={() => insertPlaceholder(p.value)}
-                          className="text-xs hover:scale-105 transition-transform"
-                        >
-                          <span className="mr-1.5">{p.icon}</span>
-                          {p.label}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="content">Email Content (HTML supported)</Label>
-                    <Textarea
-                      id="content"
-                      placeholder="Write your email content here..."
-                      value={formData.content}
-                      onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                      className="min-h-[300px] font-mono text-sm"
-                    />
-                  </div>
-                </TabsContent>
-                
-                <TabsContent value="media" className="space-y-4 mt-4">
-                  <div className="border-2 border-dashed border-border rounded-lg p-8 text-center">
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      onChange={handleImageUpload}
-                      accept="image/*"
-                      className="hidden"
-                    />
-                    <Image className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                    <p className="text-sm text-muted-foreground mb-2">
-                      Upload a preview image for this template
-                    </p>
-                    <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
-                      Upload Image
-                    </Button>
-                  </div>
-                  
-                  {formData.previewImage && (
-                    <div className="relative rounded-lg overflow-hidden border border-border">
-                      <img src={formData.previewImage} alt="Preview" className="w-full h-48 object-cover" />
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-muted-foreground mr-1">Editor Option:</span>
+                    <div className="flex rounded-lg border border-border bg-card p-1">
                       <Button
-                        variant="destructive"
+                        type="button"
+                        variant={editorType === "visual" ? "default" : "ghost"}
                         size="sm"
-                        className="absolute top-2 right-2"
-                        onClick={() => setFormData({ ...formData, previewImage: "" })}
+                        onClick={() => {
+                          setEditorType("visual");
+                          toast.info("Switched to Drag & Drop Visual Builder");
+                        }}
+                        className="h-8 px-3 text-xs"
                       >
-                        Remove
+                        <Palette className="mr-1 h-3.5 w-3.5" />
+                        Visual Builder
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={editorType === "html" ? "default" : "ghost"}
+                        size="sm"
+                        onClick={() => {
+                          setEditorType("html");
+                          toast.info("Switched to Raw HTML Code Editor");
+                        }}
+                        className="h-8 px-3 text-xs"
+                      >
+                        <FileText className="mr-1 h-3.5 w-3.5" />
+                        HTML Code Editor
                       </Button>
                     </div>
-                  )}
-                </TabsContent>
-                
-                <TabsContent value="settings" className="space-y-4 mt-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="tags">Tags (comma-separated)</Label>
-                    <Input
-                      id="tags"
-                      placeholder="shipping, logistics, ecommerce"
-                      value={formData.tags}
-                      onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Tags help you organize and search for templates
-                    </p>
                   </div>
-                </TabsContent>
-              </Tabs>
+                </div>
+              </DialogHeader>
+
+              {/* Template Metadata Fields */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4 pb-4 border-b border-border flex-shrink-0">
+                <div className="space-y-1">
+                  <Label htmlFor="name" className="text-xs">Template Name</Label>
+                  <Input
+                    id="name"
+                    placeholder="e.g., Shipping Confirmation"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="h-8 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="subject" className="text-xs">Email Subject</Label>
+                  <Input
+                    id="subject"
+                    placeholder="e.g., Your order #{{order_number}} has shipped!"
+                    value={formData.subject}
+                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                    className="h-8 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="category" className="text-xs">Category</Label>
+                  <Select value={formData.category} onValueChange={(value: any) => setFormData({ ...formData, category: value })}>
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {templateCategories.map(cat => (
+                        <SelectItem key={cat.value} value={cat.value} className="text-xs">
+                          <div className="flex items-center gap-1.5">
+                            <cat.icon className="h-3.5 w-3.5" />
+                            {cat.label}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="tags" className="text-xs">Tags (comma-separated)</Label>
+                  <Input
+                    id="tags"
+                    placeholder="shipping, logistics, ecommerce"
+                    value={formData.tags}
+                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                    className="h-8 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* EDITOR MAIN WORKSPACE */}
+              {editorType === "html" ? (
+                /* HTML TEXTAREA EDITOR WORKSPACE */
+                <div className="flex-1 flex flex-col overflow-y-auto mt-4 space-y-4">
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-2 space-y-4">
+                      <div className="space-y-2">
+                        <Label className="text-xs font-semibold">Quick Placeholders</Label>
+                        <div className="flex flex-wrap gap-1.5">
+                          {placeholders.map((p) => (
+                            <Button
+                              key={p.value}
+                              variant="outline"
+                              size="sm"
+                              type="button"
+                              onClick={() => insertPlaceholder(p.value)}
+                              className="text-[10px] h-7 px-2 hover:scale-105 transition-transform"
+                            >
+                              <span className="mr-1">{p.icon}</span>
+                              {p.label}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="content" className="text-xs font-semibold">Email Content (HTML code)</Label>
+                        <Textarea
+                          id="content"
+                          placeholder="Write your email content here..."
+                          value={formData.content}
+                          onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                          className="min-h-[350px] font-mono text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <Label className="text-xs font-semibold">Preview Image</Label>
+                      <div className="border-2 border-dashed border-border rounded-lg p-6 text-center">
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          onChange={handleImageUpload}
+                          accept="image/*"
+                          className="hidden"
+                        />
+                        <Image className="h-10 w-10 text-muted-foreground mx-auto mb-2" />
+                        <p className="text-xs text-muted-foreground mb-3">
+                          Upload a preview image
+                        </p>
+                        <div className="flex gap-2 justify-center mt-2.5">
+                          <Button size="sm" variant="outline" type="button" onClick={() => fileInputRef.current?.click()}>
+                            Upload Image
+                          </Button>
+                          <Button size="sm" variant="outline" type="button" onClick={() => openCanvaSelector('preview')} className="border-amber-200/50 hover:bg-amber-50/50">
+                            Choose from Canva
+                          </Button>
+                        </div>
+                      </div>
+                      
+                      {formData.previewImage && (
+                        <div className="relative rounded-lg overflow-hidden border border-border">
+                          <img src={formData.previewImage} alt="Preview" className="w-full h-32 object-cover" />
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            type="button"
+                            className="absolute top-1.5 right-1.5 h-7 px-2 text-[10px]"
+                            onClick={() => setFormData({ ...formData, previewImage: "" })}
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* DRAG AND DROP VISUAL EMAIL BUILDER WORKSPACE */
+                <div className="flex-1 flex overflow-hidden min-h-[50vh] border border-border rounded-xl bg-slate-50/50 dark:bg-slate-900/50 mt-4">
+                  {/* LEFT PANEL: Elements & Layers */}
+                  <div className="w-64 border-r border-border bg-card flex flex-col overflow-y-auto">
+                    <div className="p-4 border-b border-border">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Add Elements</h4>
+                      <div className="grid grid-cols-2 gap-2 mt-3">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          type="button"
+                          onClick={() => addBlock('Heading')}
+                          className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
+                        >
+                          <Sparkles className="h-4 w-4 text-indigo-500" />
+                          Heading
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          type="button"
+                          onClick={() => addBlock('Text')}
+                          className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
+                        >
+                          <FileText className="h-4 w-4 text-blue-500" />
+                          Paragraph
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          type="button"
+                          onClick={() => addBlock('Button')}
+                          className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
+                        >
+                          <Zap className="h-4 w-4 text-amber-500" />
+                          Button
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          type="button"
+                          onClick={() => addBlock('Image')}
+                          className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
+                        >
+                          <Image className="h-4 w-4 text-emerald-500" />
+                          Image
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          type="button"
+                          onClick={() => addBlock('Divider')}
+                          className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
+                        >
+                          <Palette className="h-4 w-4 text-purple-500" />
+                          Divider
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          type="button"
+                          onClick={() => addBlock('Spacer')}
+                          className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
+                        >
+                          <Clock className="h-4 w-4 text-rose-500" />
+                          Spacer
+                        </Button>
+                      </div>
+                    </div>
+                    
+                    <div className="p-4 flex-1">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Template Layout Layers</h4>
+                      <div className="space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedBlockId(null)}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-2 transition-colors ${!selectedBlockId ? 'bg-primary/10 text-primary' : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-foreground'}`}
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                          Global Email Layout
+                        </button>
+                        {builderState.root?.data?.childrenIds?.map((id: string, index: number) => {
+                          const block = builderState[id];
+                          if (!block) return null;
+                          return (
+                            <div 
+                              key={id} 
+                              className={`group flex items-center justify-between px-3 py-1.5 rounded-lg text-xs transition-all ${selectedBlockId === id ? 'bg-primary/5 border border-primary/20 text-primary' : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-muted-foreground'}`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setSelectedBlockId(id)}
+                                className="flex-1 text-left font-medium line-clamp-1 py-1"
+                              >
+                                <span className="mr-1 text-muted-foreground/60">{index + 1}.</span>
+                                {block.type} Block
+                              </button>
+                              <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button 
+                                  type="button" 
+                                  onClick={() => moveBlock(id, 'up')} 
+                                  disabled={index === 0}
+                                  className="p-1 text-[10px] rounded hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30"
+                                >
+                                  ▲
+                                </button>
+                                <button 
+                                  type="button" 
+                                  onClick={() => moveBlock(id, 'down')} 
+                                  disabled={index === builderState.root.data.childrenIds.length - 1}
+                                  className="p-1 text-[10px] rounded hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30"
+                                >
+                                  ▼
+                                </button>
+                                <button 
+                                  type="button" 
+                                  onClick={() => deleteBlock(id)} 
+                                  className="p-1 text-[10px] rounded hover:bg-red-100 hover:text-red-500"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* CENTER PANEL: Canvas Workspace & Sandbox */}
+                  <div className="flex-1 flex flex-col overflow-hidden bg-slate-100/40 dark:bg-slate-900/10">
+                    <Tabs defaultValue="edit-canvas" className="flex-1 flex flex-col">
+                      <div className="px-4 py-2 border-b border-border bg-card flex items-center justify-between">
+                        <TabsList className="h-8">
+                          <TabsTrigger value="edit-canvas" className="text-xs h-7">Designer Workspace</TabsTrigger>
+                          <TabsTrigger value="live-preview" className="text-xs h-7">Live Sandbox Preview</TabsTrigger>
+                        </TabsList>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewDevice('desktop')}
+                            className={`p-1 rounded transition-colors ${previewDevice === 'desktop' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-slate-100'}`}
+                          >
+                            <Monitor className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewDevice('mobile')}
+                            className={`p-1 rounded transition-colors ${previewDevice === 'mobile' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-slate-100'}`}
+                          >
+                            <Smartphone className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <TabsContent value="edit-canvas" className="flex-1 overflow-y-auto p-6 focus-visible:outline-none focus-visible:ring-0">
+                        <div className="mx-auto max-w-2xl bg-white dark:bg-slate-950 rounded-xl shadow-soft border border-border min-h-[500px] flex flex-col overflow-hidden">
+                          <div 
+                            style={{ 
+                              backgroundColor: builderState.root?.data?.backdropColor || '#F8FAF8',
+                              padding: '40px 20px',
+                              flex: 1,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center'
+                            }}
+                          >
+                            <div 
+                              style={{ 
+                                backgroundColor: builderState.root?.data?.canvasColor || '#FFFFFF',
+                                color: builderState.root?.data?.textColor || '#242424',
+                                fontFamily: builderState.root?.data?.fontFamily === 'GEORGIA' ? 'Georgia, serif' : 
+                                            builderState.root?.data?.fontFamily === 'RETRO_SERIF' ? '"Times New Roman", Times, serif' :
+                                            builderState.root?.data?.fontFamily === 'CLASSIC_SANS' ? 'Helvetica, Arial, sans-serif' : 'Inter, system-ui, sans-serif',
+                                width: '100%',
+                                maxWidth: '600px',
+                                borderRadius: '8px',
+                                boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)',
+                                padding: '24px 0',
+                                minHeight: '400px'
+                              }}
+                            >
+                              {builderState.root?.data?.childrenIds?.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center p-8 text-center h-[300px]">
+                                  <Mail className="h-12 w-12 text-slate-300 dark:text-slate-700 mb-3" />
+                                  <p className="text-sm text-slate-500 font-medium">Your canvas is empty.</p>
+                                  <p className="text-xs text-slate-400 mt-1">Click blocks in the left sidebar to add them.</p>
+                                </div>
+                              ) : (
+                                builderState.root?.data?.childrenIds?.map((id: string, index: number) => {
+                                  const block = builderState[id];
+                                  if (!block) return null;
+                                  const isSelected = selectedBlockId === id;
+                                  
+                                  return (
+                                    <div 
+                                      key={id}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSelectedBlockId(id);
+                                      }}
+                                      className={`relative group cursor-pointer transition-all border-y border-transparent ${isSelected ? 'bg-indigo-50/40 dark:bg-indigo-950/20 border-indigo-400/80 ring-1 ring-indigo-400' : 'hover:bg-slate-50/50 hover:border-slate-200'}`}
+                                    >
+                                      <div className={`absolute -top-2.5 left-3 z-10 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm transition-opacity flex items-center gap-1 ${isSelected ? 'bg-indigo-600 text-white opacity-100' : 'bg-slate-500 text-white opacity-0 group-hover:opacity-100'}`}>
+                                        <span>{block.type}</span>
+                                        <button 
+                                          type="button" 
+                                          onClick={(e) => { e.stopPropagation(); deleteBlock(id); }}
+                                          className="ml-1 hover:text-red-300 font-bold"
+                                        >
+                                          ✕
+                                        </button>
+                                      </div>
+
+                                      <div 
+                                        style={{
+                                          textAlign: block.data.style?.textAlign || 'left',
+                                          paddingTop: `${block.data.style?.padding?.top ?? 12}px`,
+                                          paddingBottom: `${block.data.style?.padding?.bottom ?? 12}px`,
+                                          paddingLeft: `${block.data.style?.padding?.left ?? 24}px`,
+                                          paddingRight: `${block.data.style?.padding?.right ?? 24}px`,
+                                        }}
+                                      >
+                                        {block.type === 'Heading' && (
+                                          <h1 
+                                            style={{
+                                              fontSize: block.data.props?.level === 'h1' ? '28px' : block.data.props?.level === 'h2' ? '22px' : '18px',
+                                              fontWeight: 'bold',
+                                              margin: 0,
+                                              color: block.data.style?.color || 'inherit'
+                                            }}
+                                          >
+                                            {block.data.props?.text}
+                                          </h1>
+                                        )}
+                                        
+                                        {block.type === 'Text' && (
+                                          <p 
+                                            style={{ 
+                                              fontSize: `${block.data.style?.fontSize || 16}px`, 
+                                              margin: 0,
+                                              lineHeight: 1.5,
+                                              color: block.data.style?.color || 'inherit'
+                                            }}
+                                          >
+                                            {block.data.props?.text}
+                                          </p>
+                                        )}
+                                        
+                                        {block.type === 'Button' && (
+                                          <div style={{ textAlign: block.data.style?.textAlign || 'center' }}>
+                                            <span 
+                                              style={{
+                                                backgroundColor: block.data.style?.backgroundColor || '#6366f1',
+                                                color: block.data.style?.color || '#ffffff',
+                                                padding: '10px 20px',
+                                                borderRadius: `${block.data.style?.borderRadius || 6}px`,
+                                                fontSize: '14px',
+                                                fontWeight: 'bold',
+                                                display: 'inline-block',
+                                              }}
+                                            >
+                                              {block.data.props?.text}
+                                            </span>
+                                          </div>
+                                        )}
+                                        
+                                        {block.type === 'Image' && (
+                                          <div style={{ textAlign: block.data.style?.textAlign || 'center' }}>
+                                            <img 
+                                              src={block.data.props?.url} 
+                                              alt={block.data.props?.alt}
+                                              style={{ 
+                                                maxWidth: '100%', 
+                                                width: block.data.props?.width || 'auto',
+                                                borderRadius: '4px',
+                                                display: 'inline-block'
+                                              }} 
+                                            />
+                                          </div>
+                                        )}
+                                        
+                                        {block.type === 'Divider' && (
+                                          <hr style={{ border: 'none', borderTop: `1px solid ${block.data.props?.color || '#e2e8f0'}` }} />
+                                        )}
+                                        
+                                        {block.type === 'Spacer' && (
+                                          <div style={{ height: `${block.data.props?.height || 24}px` }} />
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </TabsContent>
+
+                      <TabsContent value="live-preview" className="flex-1 overflow-y-auto p-6 focus-visible:outline-none focus-visible:ring-0">
+                        <div className={`mx-auto bg-white dark:bg-slate-950 border border-border shadow-soft rounded-xl transition-all duration-300 overflow-hidden ${previewDevice === 'mobile' ? 'max-w-[380px] h-[600px]' : 'max-w-2xl min-h-[500px]'}`}>
+                          <div className="h-full overflow-y-auto">
+                            <Reader document={builderState} rootBlockId="root" />
+                          </div>
+                        </div>
+                      </TabsContent>
+                    </Tabs>
+                  </div>
+
+                  {/* RIGHT PANEL: Settings Inspector */}
+                  <div className="w-80 border-l border-border bg-card flex flex-col overflow-y-auto">
+                    <div className="p-4 border-b border-border bg-slate-50/50 dark:bg-slate-900/20 flex items-center justify-between">
+                      <h4 className="text-xs font-semibold flex items-center gap-1.5">
+                        <Settings className="h-4 w-4 text-primary" />
+                        Settings Inspector
+                      </h4>
+                      <Badge variant="secondary" className="text-[10px]">
+                        {selectedBlockId ? `${builderState[selectedBlockId]?.type}` : 'Global'}
+                      </Badge>
+                    </div>
+                    
+                    <div className="p-4 flex-1">
+                      {!selectedBlockId ? (
+                        /* GLOBAL SETTINGS */
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <Label className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Typography</Label>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Font Family</Label>
+                              <Select 
+                                value={builderState.root?.data?.fontFamily || 'MODERN_SANS'} 
+                                onValueChange={(val) => updateRootData('fontFamily', val)}
+                              >
+                                <SelectTrigger className="h-8 text-xs">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="MODERN_SANS">Modern Sans (Inter/system)</SelectItem>
+                                  <SelectItem value="CLASSIC_SANS">Classic Sans (Helvetica)</SelectItem>
+                                  <SelectItem value="GEORGIA">Georgia Serif</SelectItem>
+                                  <SelectItem value="RETRO_SERIF">Retro Serif (Times)</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+                          
+                          <div className="space-y-2 pt-2 border-t border-border">
+                            <Label className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Color Palette</Label>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Outer Backdrop Color</Label>
+                              <div className="flex gap-2">
+                                <Input 
+                                  type="color" 
+                                  value={builderState.root?.data?.backdropColor || '#f8fafc'}
+                                  onChange={(e) => updateRootData('backdropColor', e.target.value)}
+                                  className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
+                                />
+                                <Input 
+                                  value={builderState.root?.data?.backdropColor || '#f8fafc'}
+                                  onChange={(e) => updateRootData('backdropColor', e.target.value)}
+                                  className="h-8 text-xs flex-1"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="space-y-1 mt-2">
+                              <Label className="text-xs">Inner Canvas Color</Label>
+                              <div className="flex gap-2">
+                                <Input 
+                                  type="color" 
+                                  value={builderState.root?.data?.canvasColor || '#ffffff'}
+                                  onChange={(e) => updateRootData('canvasColor', e.target.value)}
+                                  className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
+                                />
+                                <Input 
+                                  value={builderState.root?.data?.canvasColor || '#ffffff'}
+                                  onChange={(e) => updateRootData('canvasColor', e.target.value)}
+                                  className="h-8 text-xs flex-1"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="space-y-1 mt-2">
+                              <Label className="text-xs">Global Text Color</Label>
+                              <div className="flex gap-2">
+                                <Input 
+                                  type="color" 
+                                  value={builderState.root?.data?.textColor || '#334155'}
+                                  onChange={(e) => updateRootData('textColor', e.target.value)}
+                                  className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
+                                />
+                                <Input 
+                                  value={builderState.root?.data?.textColor || '#334155'}
+                                  onChange={(e) => updateRootData('textColor', e.target.value)}
+                                  className="h-8 text-xs flex-1"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        /* BLOCK SPECIFIC SETTINGS */
+                        <div className="space-y-4">
+                          {/* Heading Settings */}
+                          {builderState[selectedBlockId]?.type === 'Heading' && (
+                            <>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Heading Text</Label>
+                                <Textarea 
+                                  value={builderState[selectedBlockId].data.props?.text || ''}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['props', 'text'], e.target.value)}
+                                  className="text-xs min-h-[60px]"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Size Level</Label>
+                                <Select 
+                                  value={builderState[selectedBlockId].data.props?.level || 'h1'}
+                                  onValueChange={(val) => updateBlockData(selectedBlockId, ['props', 'level'], val)}
+                                >
+                                  <SelectTrigger className="h-8 text-xs">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="h1">H1 - Largest</SelectItem>
+                                    <SelectItem value="h2">H2 - Medium</SelectItem>
+                                    <SelectItem value="h3">H3 - Small</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </>
+                          )}
+
+                          {/* Paragraph/Text Settings */}
+                          {builderState[selectedBlockId]?.type === 'Text' && (
+                            <>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Paragraph Content</Label>
+                                <Textarea 
+                                  value={builderState[selectedBlockId].data.props?.text || ''}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['props', 'text'], e.target.value)}
+                                  className="text-xs min-h-[100px]"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Font Size (px)</Label>
+                                <Input 
+                                  type="number"
+                                  value={builderState[selectedBlockId].data.style?.fontSize || 16}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['style', 'fontSize'], Number(e.target.value))}
+                                  className="h-8 text-xs"
+                                />
+                              </div>
+                            </>
+                          )}
+
+                          {/* Button Settings */}
+                          {builderState[selectedBlockId]?.type === 'Button' && (
+                            <>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Button Text</Label>
+                                <Input 
+                                  value={builderState[selectedBlockId].data.props?.text || ''}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['props', 'text'], e.target.value)}
+                                  className="h-8 text-xs"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Link Destination URL</Label>
+                                <Input 
+                                  value={builderState[selectedBlockId].data.props?.url || ''}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['props', 'url'], e.target.value)}
+                                  className="h-8 text-xs"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Background Color</Label>
+                                <div className="flex gap-2">
+                                  <Input 
+                                    type="color" 
+                                    value={builderState[selectedBlockId].data.style?.backgroundColor || '#6366f1'}
+                                    onChange={(e) => updateBlockData(selectedBlockId, ['style', 'backgroundColor'], e.target.value)}
+                                    className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
+                                  />
+                                  <Input 
+                                    value={builderState[selectedBlockId].data.style?.backgroundColor || '#6366f1'}
+                                    onChange={(e) => updateBlockData(selectedBlockId, ['style', 'backgroundColor'], e.target.value)}
+                                    className="h-8 text-xs flex-1"
+                                  />
+                                </div>
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Text Color</Label>
+                                <div className="flex gap-2">
+                                  <Input 
+                                    type="color" 
+                                    value={builderState[selectedBlockId].data.style?.color || '#ffffff'}
+                                    onChange={(e) => updateBlockData(selectedBlockId, ['style', 'color'], e.target.value)}
+                                    className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
+                                  />
+                                  <Input 
+                                    value={builderState[selectedBlockId].data.style?.color || '#ffffff'}
+                                    onChange={(e) => updateBlockData(selectedBlockId, ['style', 'color'], e.target.value)}
+                                    className="h-8 text-xs flex-1"
+                                  />
+                                </div>
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Border Radius (px)</Label>
+                                <Input 
+                                  type="number"
+                                  value={builderState[selectedBlockId].data.style?.borderRadius || 6}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['style', 'borderRadius'], Number(e.target.value))}
+                                  className="h-8 text-xs"
+                                />
+                              </div>
+                            </>
+                          )}
+
+                          {/* Image Settings */}
+                          {builderState[selectedBlockId]?.type === 'Image' && (
+                            <>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Image URL Source</Label>
+                                <Input 
+                                  value={builderState[selectedBlockId].data.props?.url || ''}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['props', 'url'], e.target.value)}
+                                  className="h-8 text-xs"
+                                />
+                                <Button 
+                                  size="sm" 
+                                  variant="outline" 
+                                  type="button" 
+                                  onClick={() => openCanvaSelector({ blockId: selectedBlockId })}
+                                  className="w-full mt-1.5 text-[10px] h-7 border-amber-200/50 hover:bg-amber-50/50 text-slate-700"
+                                >
+                                  Choose from Canva Designs
+                                </Button>
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Alt Text Description</Label>
+                                <Input 
+                                  value={builderState[selectedBlockId].data.props?.alt || ''}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['props', 'alt'], e.target.value)}
+                                  className="h-8 text-xs"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Width Configuration</Label>
+                                <Input 
+                                  value={builderState[selectedBlockId].data.props?.width || '100%'}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['props', 'width'], e.target.value)}
+                                  className="h-8 text-xs"
+                                />
+                              </div>
+                            </>
+                          )}
+
+                          {/* Divider Settings */}
+                          {builderState[selectedBlockId]?.type === 'Divider' && (
+                            <div className="space-y-1">
+                              <Label className="text-xs">Line Color</Label>
+                              <div className="flex gap-2">
+                                <Input 
+                                  type="color" 
+                                  value={builderState[selectedBlockId].data.props?.color || '#e2e8f0'}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['props', 'color'], e.target.value)}
+                                  className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
+                                />
+                                <Input 
+                                  value={builderState[selectedBlockId].data.props?.color || '#e2e8f0'}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['props', 'color'], e.target.value)}
+                                  className="h-8 text-xs flex-1"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Spacer Settings */}
+                          {builderState[selectedBlockId]?.type === 'Spacer' && (
+                            <div className="space-y-1">
+                              <Label className="text-xs">Vertical Height (px)</Label>
+                              <Input 
+                                type="number"
+                                value={builderState[selectedBlockId].data.props?.height || 24}
+                                onChange={(e) => updateBlockData(selectedBlockId, ['props', 'height'], Number(e.target.value))}
+                                className="h-8 text-xs"
+                              />
+                            </div>
+                          )}
+
+                          {/* Align Elements (Heading, Text, Button, Image) */}
+                          {['Heading', 'Text', 'Button', 'Image'].includes(builderState[selectedBlockId]?.type) && (
+                            <div className="space-y-1 pt-2 border-t border-border">
+                              <Label className="text-xs">Alignment</Label>
+                              <div className="flex rounded-lg border border-border bg-card p-1">
+                                {['left', 'center', 'right'].map((align) => (
+                                  <Button
+                                    key={align}
+                                    type="button"
+                                    variant={builderState[selectedBlockId].data.style?.textAlign === align ? 'default' : 'ghost'}
+                                    size="sm"
+                                    onClick={() => updateBlockData(selectedBlockId, ['style', 'textAlign'], align)}
+                                    className="h-7 flex-1 text-[10px] capitalize"
+                                  >
+                                    {align}
+                                  </Button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Text Colors (Heading, Text) */}
+                          {['Heading', 'Text'].includes(builderState[selectedBlockId]?.type) && (
+                            <div className="space-y-1">
+                              <Label className="text-xs">Color Selection</Label>
+                              <div className="flex gap-2">
+                                <Input 
+                                  type="color" 
+                                  value={builderState[selectedBlockId].data.style?.color || '#242424'}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['style', 'color'], e.target.value)}
+                                  className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
+                                />
+                                <Input 
+                                  value={builderState[selectedBlockId].data.style?.color || '#242424'}
+                                  onChange={(e) => updateBlockData(selectedBlockId, ['style', 'color'], e.target.value)}
+                                  className="h-8 text-xs flex-1"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Common Padding Box Configurator (excludes Spacer) */}
+                          {builderState[selectedBlockId]?.type !== 'Spacer' && (
+                            <div className="space-y-2 pt-2 border-t border-border">
+                              <Label className="text-xs font-semibold">Padding Settings (px)</Label>
+                              <div className="grid grid-cols-2 gap-2">
+                                <div className="space-y-1">
+                                  <Label className="text-[10px] text-muted-foreground">Top</Label>
+                                  <Input 
+                                    type="number"
+                                    value={builderState[selectedBlockId].data.style?.padding?.top ?? 12}
+                                    onChange={(e) => updateBlockData(selectedBlockId, ['style', 'padding', 'top'], Number(e.target.value))}
+                                    className="h-7 text-xs"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-[10px] text-muted-foreground">Bottom</Label>
+                                  <Input 
+                                    type="number"
+                                    value={builderState[selectedBlockId].data.style?.padding?.bottom ?? 12}
+                                    onChange={(e) => updateBlockData(selectedBlockId, ['style', 'padding', 'bottom'], Number(e.target.value))}
+                                    className="h-7 text-xs"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-[10px] text-muted-foreground">Left</Label>
+                                  <Input 
+                                    type="number"
+                                    value={builderState[selectedBlockId].data.style?.padding?.left ?? 24}
+                                    onChange={(e) => updateBlockData(selectedBlockId, ['style', 'padding', 'left'], Number(e.target.value))}
+                                    className="h-7 text-xs"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-[10px] text-muted-foreground">Right</Label>
+                                  <Input 
+                                    type="number"
+                                    value={builderState[selectedBlockId].data.style?.padding?.right ?? 24}
+                                    onChange={(e) => updateBlockData(selectedBlockId, ['style', 'padding', 'right'], Number(e.target.value))}
+                                    className="h-7 text-xs"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
               
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setIsOpen(false)}>
+              <DialogFooter className="pt-4 border-t border-border mt-auto flex-shrink-0 flex items-center justify-between">
+                <Button variant="outline" type="button" onClick={() => setIsOpen(false)}>
                   Cancel
                 </Button>
                 <Button onClick={handleSave} disabled={submitting} className="gradient-primary">
@@ -1123,6 +2122,60 @@ export default function Templates() {
           ))}
         </div>
       )}
+
+      {/* Canva Designs Selector Modal */}
+      <Dialog open={showCanvaSelector} onOpenChange={setShowCanvaSelector}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto bg-card text-foreground border border-border">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold bg-gradient-to-r from-amber-600 to-amber-400 bg-clip-text text-transparent flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-amber-500" />
+              Choose from My Canva Designs
+            </DialogTitle>
+            <DialogDescription>
+              Select one of your saved Canva designs to insert it directly into this template configuration.
+            </DialogDescription>
+          </DialogHeader>
+
+          {canvaDesigns.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground border-2 border-dashed border-border rounded-xl">
+              <p className="font-semibold text-sm">No Canva designs found in library</p>
+              <p className="text-xs text-muted-foreground/80 mt-1">
+                Go to the AI Assistant -&gt; Canva Design Studio page to create or import some designs!
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-4">
+              {canvaDesigns.map((design: any) => (
+                <div 
+                  key={design.id} 
+                  onClick={() => handleSelectCanvaDesign(design.imageUrl)}
+                  className="group rounded-xl border border-border overflow-hidden bg-slate-50 flex flex-col relative shadow-sm hover:shadow-soft hover:border-amber-500 cursor-pointer transition-all duration-200"
+                >
+                  <div className="relative aspect-video bg-muted border-b border-border flex items-center justify-center overflow-hidden">
+                    <img 
+                      src={design.imageUrl} 
+                      alt={design.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    />
+                  </div>
+                  <div className="p-3 text-xs bg-card">
+                    <p className="font-extrabold text-slate-800 line-clamp-1">{design.name}</p>
+                    <p className="text-[9px] text-muted-foreground uppercase font-semibold mt-0.5">
+                      {design.type} • {design.width}x{design.height}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <DialogFooter className="border-t border-border pt-4">
+            <Button variant="outline" onClick={() => setShowCanvaSelector(false)}>
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

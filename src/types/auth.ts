@@ -2,6 +2,7 @@ export interface User {
   id: string;
   email: string;
   name?: string;
+  organizationName?: string;
   createdAt: string;
 }
 
@@ -19,6 +20,7 @@ export interface SignupCredentials {
   email: string;
   password: string;
   name?: string;
+  organizationName?: string;
 }
 
 export interface AuthState {

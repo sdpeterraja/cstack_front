@@ -104,9 +104,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.log("SIGNUP START");
 
       const response = await api.register(
-     credentials.name,
-  credentials.email,
-  credentials.password
+        credentials.name || '',
+        credentials.email,
+        credentials.password,
+        credentials.organizationName
       );
       console.log("SIGNUP RESPONSE →", response);
 
