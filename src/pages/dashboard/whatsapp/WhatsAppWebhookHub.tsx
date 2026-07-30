@@ -1,14 +1,14 @@
 import React, { useState } from "react";
 import { WebhookLog } from "./types";
-import { 
-  Cable, 
-  Terminal, 
-  Download, 
-  Trash2, 
-  Database, 
-  RefreshCcw, 
-  ChevronDown, 
-  ChevronUp 
+import {
+  Cable,
+  Terminal,
+  Download,
+  Trash2,
+  Database,
+  RefreshCcw,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 
 interface WebhookHubProps {
@@ -40,7 +40,7 @@ export default function WhatsAppWebhookHub(props: WebhookHubProps) {
 
   const downloadCSVLogs = () => {
     if (logs.length === 0) return;
-    
+
     const headers = ["ID", "Timestamp", "Campaign ID", "Campaign Name", "Phone", "Status", "Failure Reason"];
     const rows = logs.map(l => [
       l.id,
@@ -52,7 +52,7 @@ export default function WhatsAppWebhookHub(props: WebhookHubProps) {
       l.failureReason || ""
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," 
+    const csvContent = "data:text/csv;charset=utf-8,"
       + [headers.join(","), ...rows.map(e => e.map(val => `"${val.replace(/"/g, '""')}"`).join(","))].join("\n");
 
     const encodedUri = encodeURI(csvContent);
@@ -63,14 +63,15 @@ export default function WhatsAppWebhookHub(props: WebhookHubProps) {
   };
 
   // Point to our merged backend webhook endpoint
-  const resolvedHookUrl = `${window.location.origin}/api/whatsapp/webhook`;
+  const API_BASE_URL = import.meta.env.VITE_API_URL || "https://csbackend-kfav.onrender.com";
+  const resolvedHookUrl = `${API_BASE_URL}/api/whatsapp/webhook`;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" id="webhook-hub-workspace">
-      
+
       {/* Left side: Credentials configuration instructions */}
       <div className="lg:col-span-4 space-y-6" id="webhooks-setup-group">
-        
+
         {/* Credentials detail panel */}
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-card space-y-4" id="webhook-meta-instructionsCard">
           <div className="flex items-center space-x-2 text-slate-800 font-bold">
@@ -113,7 +114,7 @@ export default function WhatsAppWebhookHub(props: WebhookHubProps) {
 
       {/* Right side: Event Feed lists and download exports (8 cols) */}
       <div className="lg:col-span-8 bg-white p-6 rounded-xl border border-slate-200 shadow-card space-y-4" id="webhook-logs-card">
-        
+
         <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
           <div className="flex items-center space-x-2">
             <Database className="h-5 w-5 text-slate-400" />
@@ -164,30 +165,29 @@ export default function WhatsAppWebhookHub(props: WebhookHubProps) {
             const isExpanded = expandedLogId === log.id;
 
             return (
-              <div 
-                key={log.id} 
+              <div
+                key={log.id}
                 className="border border-slate-200 bg-white rounded-lg overflow-hidden transition shadow-sm"
                 id={`hooklog-${log.id}`}
               >
                 {/* Header row details */}
-                <div 
+                <div
                   onClick={() => toggleExpandLog(log.id)}
                   className="p-3 flex items-center justify-between text-xs cursor-pointer hover:bg-slate-50"
                 >
                   <div className="flex items-center space-x-3 min-w-0">
-                    <span className={`px-2 py-0.5 rounded font-black text-[9px] tracking-wider uppercase ${
-                      log.status === "read" 
-                        ? "bg-amber-50 text-amber-700 border border-amber-250" 
-                        : log.status === "delivered" 
-                        ? "bg-zinc-150 text-zinc-700 border border-zinc-250" 
-                        : log.status === "sent" 
-                        ? "bg-amber-100 text-amber-850 border border-amber-200" 
-                        : log.status === "received"
-                        ? "bg-zinc-200 text-zinc-800 border border-zinc-300"
-                        : log.status === "run_step"
-                        ? "bg-amber-50 text-amber-800 border border-amber-150"
-                        : "bg-red-50 text-red-700 border border-red-100"
-                    }`}>
+                    <span className={`px-2 py-0.5 rounded font-black text-[9px] tracking-wider uppercase ${log.status === "read"
+                      ? "bg-amber-50 text-amber-700 border border-amber-250"
+                      : log.status === "delivered"
+                        ? "bg-zinc-150 text-zinc-700 border border-zinc-250"
+                        : log.status === "sent"
+                          ? "bg-amber-100 text-amber-850 border border-amber-200"
+                          : log.status === "received"
+                            ? "bg-zinc-200 text-zinc-800 border border-zinc-300"
+                            : log.status === "run_step"
+                              ? "bg-amber-50 text-amber-800 border border-amber-150"
+                              : "bg-red-50 text-red-700 border border-red-100"
+                      }`}>
                       {log.status === "run_step" ? "step log" : log.status}
                     </span>
                     <span className="font-mono text-slate-750 font-bold truncate">{log.phone}</span>

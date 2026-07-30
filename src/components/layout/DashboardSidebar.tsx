@@ -24,6 +24,7 @@ import {
   Building,
   MessageCircle,
   Sparkles,
+  TableProperties,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -38,16 +39,17 @@ const navItems = [
     label: "Campaigns",
     href: "/dashboard/campaigns",
   },
-  {
-    icon: MessageCircle,
-    label: "WhatsApp Marketing",
-    href: "/dashboard/whatsapp",
-    badge: "Beta",
-  },
+
   {
     icon: FileText,
     label: "Templates",
     href: "/dashboard/templates",
+  },
+  {
+    icon: TableProperties,
+    label: "Freight Schedule",
+    href: "/dashboard/freight-schedule",
+    badge: "New",
   },
   {
     icon: Sparkles,
@@ -129,13 +131,21 @@ export function DashboardSidebar({ onCollapseChange }: DashboardSidebarProps) {
         {/* Brand Header */}
         <div className="flex h-16 items-center justify-between px-4 border-b border-sidebar-border/30">
           {!collapsed && (
-            <Link to="/dashboard">
-              <CatalogStackLogo showText={true} variant="amber" textSizeClass="text-base font-black tracking-tight" />
+            <Link to="/dashboard" className="flex items-center">
+              {user?.organizationLogo ? (
+                <img src={user.organizationLogo} alt="Organization Logo" className="h-8 max-w-[180px] object-contain rounded-md" />
+              ) : (
+                <CatalogStackLogo showText={true} variant="amber" textSizeClass="text-base font-black tracking-tight" />
+              )}
             </Link>
           )}
           {collapsed && (
-            <Link to="/dashboard" className="mx-auto">
-              <CatalogStackLogo showText={false} variant="amber" iconClassName="h-9 w-9" />
+            <Link to="/dashboard" className="mx-auto flex items-center justify-center">
+              {user?.organizationLogo ? (
+                <img src={user.organizationLogo} alt="Logo" className="h-9 w-9 object-cover rounded-md" />
+              ) : (
+                <CatalogStackLogo showText={false} variant="amber" iconClassName="h-9 w-9" />
+              )}
             </Link>
           )}
           <button

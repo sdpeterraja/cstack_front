@@ -1,5 +1,5 @@
-// services/api.js
-// Configure your backend API URL here
+import { safeSetItem } from "./utils";
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 interface ApiOptions {
@@ -109,6 +109,37 @@ class ApiService {
     return response;
   }
 
+  // ================= ORGANIZATION & USERS =================
+
+  async getOrganizationUsers() {
+    return this.request<{ success: boolean; data: any[] }>('/api/users/organization/users', {
+      requiresAuth: true,
+    });
+  }
+
+  async inviteOrganizationUser(data: { name: string; email: string; role: string }) {
+    return this.request<{ success: boolean; data: any }>('/api/users/organization/users/invite', {
+      method: 'POST',
+      body: data,
+      requiresAuth: true,
+    });
+  }
+
+  async revokeOrganizationUser(id: string) {
+    return this.request<{ success: boolean }>(`/api/users/organization/users/${id}`, {
+      method: 'DELETE',
+      requiresAuth: true,
+    });
+  }
+
+  async updateOrganizationLogo(logoBase64: string) {
+    return this.request<{ success: boolean; data: any }>('/api/users/organization/logo', {
+      method: 'PUT',
+      body: { logo: logoBase64 },
+      requiresAuth: true,
+    });
+  }
+
   // ================= BREVO =================
 
   async getBrevoStatus() {
@@ -171,7 +202,7 @@ class ApiService {
       
       // Cache templates in localStorage
       if (response.success && response.data) {
-        localStorage.setItem('cached_templates', JSON.stringify(response.data));
+        safeSetItem('cached_templates', JSON.stringify(response.data));
       }
       
       return response;
@@ -377,7 +408,7 @@ async getOverallStats() {
       
       // Cache subscribers in localStorage
       if (response.success && response.data) {
-        localStorage.setItem('cached_subscribers', JSON.stringify(response.data));
+        safeSetItem('cached_subscribers', JSON.stringify(response.data));
       }
       
       return response;
@@ -865,6 +896,16 @@ async updateAutomation(id: string, data: { name?: string; description?: string; 
       method: 'POST',
       body: { prompt, model },
       requiresAuth: true,
+    });
+  }
+
+  // ================= UPLOADS =================
+
+  async uploadBase64Image(imageBase64: string) {
+    return this.request<{ success: boolean; imageUrl: string }>('/api/upload/base64', {
+      method: 'POST',
+      body: { image: imageBase64 },
+      requiresAuth: true
     });
   }
 }

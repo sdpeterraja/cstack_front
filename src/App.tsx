@@ -19,6 +19,7 @@ import Analytics from "@/pages/dashboard/Analytics";
 import Subscribers from "@/pages/dashboard/subscribers";
 import AnalyticsOverview from "@/pages/dashboard/AnalyticsOverview";
 import TemplatesManagement from "@/pages/dashboard/TemplatesManagement";
+import FreightScheduleEditor from "@/pages/dashboard/FreightScheduleEditor";
 
 // Import newly created dashboard pages
 import ListsSegments from "./pages/dashboard/ListsSegments";
@@ -28,7 +29,7 @@ import ApprovalWorkflow from "./pages/dashboard/ApprovalWorkflow";
 import Omnichannel from "./pages/dashboard/Omnichannel";
 import UsersRoles from "./pages/dashboard/UsersRoles";
 import Billing from "./pages/dashboard/Billing";
-import WhatsAppManager from "./pages/dashboard/WhatsAppManager";
+
 import AIAssistant from "./pages/dashboard/AIAssistant";
 
 const queryClient = new QueryClient();
@@ -65,6 +66,7 @@ const App = () => (
               <Route path="subscribers" element={<Subscribers />} />
               <Route path="analytics" element={<AnalyticsOverview />} />
               <Route path="brevo-templates" element={<TemplatesManagement />} />
+              <Route path="freight-schedule" element={<FreightScheduleEditor />} />
               
               {/* Newly added routes for the mockup overhaul */}
               <Route path="lists-segments" element={<ListsSegments />} />
@@ -74,7 +76,7 @@ const App = () => (
               <Route path="omnichannel" element={<Omnichannel />} />
               <Route path="users-roles" element={<UsersRoles />} />
               <Route path="billing" element={<Billing />} />
-              <Route path="whatsapp" element={<WhatsAppManager />} />
+
               <Route path="ai-assistant" element={<AIAssistant />} />
             </Route>
 

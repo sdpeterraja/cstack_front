@@ -23,6 +23,7 @@ import {
   UserPlus,
   GitBranch,
   Layers,
+  Smartphone,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -73,10 +74,31 @@ export default function DashboardHome() {
       }
 
       try {
-        const campaignsResponse = await api.getCampaigns();
+        const [campaignsResponse, waCampaignsResponse] = await Promise.all([
+          api.getCampaigns(),
+          api.getWhatsAppCampaigns()
+        ]);
+        
+        let allCampaigns: any[] = [];
+        
         if (campaignsResponse.success && campaignsResponse.data) {
-          setCampaigns(campaignsResponse.data);
+          const emailCampaigns = campaignsResponse.data.map((c: any) => ({ ...c, channel: 'email' }));
+          allCampaigns = [...allCampaigns, ...emailCampaigns];
         }
+        
+        if (waCampaignsResponse && Array.isArray(waCampaignsResponse)) {
+          const waCampaigns = waCampaignsResponse.map((c: any) => ({ ...c, channel: 'whatsapp' }));
+          allCampaigns = [...allCampaigns, ...waCampaigns];
+        }
+
+        // Sort by date descending
+        allCampaigns.sort((a, b) => {
+          const dateA = new Date(a.sentAt || a.scheduledFor || a.createdAt || 0).getTime();
+          const dateB = new Date(b.sentAt || b.scheduledFor || b.createdAt || 0).getTime();
+          return dateB - dateA;
+        });
+
+        setCampaigns(allCampaigns);
       } catch (err) {
         console.warn("Failed to fetch campaigns.", err);
       }
@@ -485,8 +507,19 @@ export default function DashboardHome() {
                                 {campaign.name.substring(0, 2).toUpperCase()}
                               </div>
                               <div>
-                                <p className="font-bold text-slate-800 text-sm leading-none">{campaign.name}</p>
-                                <p className="text-[10px] text-slate-400 font-semibold mt-1 truncate max-w-[200px]">{campaign.subject}</p>
+                                <p className="font-bold text-slate-800 text-sm leading-none flex items-center gap-2">
+                                  {campaign.name}
+                                  {campaign.channel === 'whatsapp' ? (
+                                    <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                                      <Smartphone className="h-3 w-3" /> WhatsApp
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                                      <Mail className="h-3 w-3" /> Email
+                                    </span>
+                                  )}
+                                </p>
+                                <p className="text-[10px] text-slate-400 font-semibold mt-1 truncate max-w-[200px]">{campaign.subject || "WhatsApp Broadcast"}</p>
                               </div>
                             </div>
                           </td>

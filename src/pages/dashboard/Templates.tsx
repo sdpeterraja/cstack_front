@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Reader, renderToStaticMarkup } from "@usewaypoint/email-builder";
+import { Reader, renderToStaticMarkup as readerRenderToStaticMarkup } from "@usewaypoint/email-builder";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -52,9 +52,16 @@ import {
   MapPin,
   Phone,
   Building,
+  Code,
+  ArrowLeft,
+  ArrowRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { safeSetItem } from "@/lib/utils";
+import FreightScheduleEditor, { FreightEditorRef } from "./FreightScheduleEditor";
+import CanvaAIGenerator from "@/components/canva/CanvaAIGenerator";
+import WhatsAppTemplateBuilder from "./whatsapp/WhatsAppTemplateBuilder";
 
 interface Template {
   _id?: string;
@@ -461,6 +468,314 @@ const sampleTemplates: Template[] = [
     createdAt: new Date(2024, 9, 18).toISOString(),
     isFavorite: false,
   },
+  {
+    id: "sample11",
+    name: "Freight Schedule Template",
+    subject: "IMPORT PLANNING SCHEDULE TO CHENNAI - 2026",
+    content: `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"></head>
+<body style="font-family: Arial, sans-serif; max-width: 1000px; margin: 0 auto; background-color: #FFFFFF; padding: 20px;">
+  <p style="font-weight: bold; font-size: 16px; margin-bottom: 20px;">Dear Sir/Mam,</p>
+  <p style="font-weight: bold; font-size: 16px; margin-bottom: 30px;">
+    Please Refer below our <span style="color: #c00000; text-decoration: underline;">NEXT AVAILABLE IMPORT WEEKLY SCHEDULE</span> for your kind reference,
+  </p>
+  <div style="border: 2px solid #aeb6c4; padding: 0;">
+    <!-- HEADER -->
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="padding: 15px;">
+      <tr>
+        <!-- Left: Containers -->
+        <td width="30%" align="left" valign="middle">
+          <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=600&q=80" alt="Containers" style="width: 100%; min-width: 150px; max-width: 100%; height: auto; border-radius: 4px;" />
+        </td>
+        <!-- Center: Logo -->
+        <td width="40%" align="center" valign="middle">
+          <img src="https://via.placeholder.com/300x100/ffffff/c2410c?text=AERO+BAY+Freight+Solutions" alt="Aero Bay Logo" style="max-width: 100%; height: auto; padding: 0 10px;" />
+        </td>
+        <!-- Right: Contact -->
+        <td width="30%" align="right" valign="middle" style="font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; color: #000; line-height: 1.4;">
+          <strong style="font-size: 16px; text-decoration: underline;">For more info pls reach us:</strong><br/>
+          <a href="mailto:ramya@aerobayfreight.com" style="color: #c00000; text-decoration: none;">ramya@aerobayfreight.com</a><br/>
+          <a href="mailto:impcsmaa@aerobayfreight.com" style="color: #c00000; text-decoration: none;">impcsmaa@aerobayfreight.com</a> ✉️<br/>
+          <span style="color: #c00000; font-size: 14px;">9361101904</span> 🟢<br/>
+          <span style="color: #c00000; font-size: 14px;">044-47972953</span> 📞<br/>
+          <a href="http://www.aerobayfreight.com" style="color: #c00000; text-decoration: none;">www.aerobayfreight.com</a> 🌐
+        </td>
+      </tr>
+    </table>
+
+    <!-- RED BANNER -->
+    <div style="background-color: #c00000; color: white; text-align: center; padding: 12px; font-weight: bold; font-size: 20px; font-family: Arial, sans-serif; margin-bottom: 0;">
+      IMPORT PLANNING SCHEDULE TO CHENNAI - 2026
+    </div>
+
+    <!-- TABLE -->
+    <div style="overflow-x: auto; background-image: url('https://upload.wikimedia.org/wikipedia/commons/a/ad/World_map_without_Antarctica.svg'); background-size: contain; background-position: center; background-repeat: no-repeat;">
+      <table style="width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; text-align: center;" border="0">
+        <thead>
+          <tr style="background-color: #002060; color: white; font-weight: bold; font-size: 16px;">
+            <th style="padding: 14px 10px; border: 1px solid #aeb6c4;">S.NO</th>
+            <th style="padding: 14px 10px; border: 1px solid #aeb6c4;">ORIGIN</th>
+            <th style="padding: 14px 10px; border: 1px solid #aeb6c4;">CUT OFF</th>
+            <th style="padding: 14px 10px; border: 1px solid #aeb6c4;">ETD</th>
+            <th style="padding: 14px 10px; border: 1px solid #aeb6c4;">VESSEL NAME</th>
+            <th style="padding: 14px 10px; border: 1px solid #aeb6c4;">ETA</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">1</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">ISTANBUL</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">24.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">04.07.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">UNAYZAH EXPRESS 627E</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">15.08.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">2</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">HAMBURG</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">26.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">03.07.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">MAERSK TANJONG</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">06.08.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">3</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">UK</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">26.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">07.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">MAERSK SAN CLEMENT</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">13.08.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">4</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">GENOA</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">29.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">05.07.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">MARESK SERANGOON</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">19.08.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">5</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">ROTTERDAM</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">26.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">03.07.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">KASSIAKOS 627S</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">17.08.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">6</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">HOCHIMINGH CITY</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">25.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">28.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">WAN HAI 366 W049</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">14.07.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">7</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">SINGAPORE</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">26.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">30.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">SEASPAN SYDNEY W021</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">06.07.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">8</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">BUSAN</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">26.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">30.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">INTERSIA HORIZON W056</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">02.07.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">9</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">SHANGHAI</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">26.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">01.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">TS SHEKUO 2605W</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">14.07.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">10</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">SHENZHEN</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">30.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">05.07.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">STARSHIP NEPTUNE W607</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">17.07.2026</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- FOOTER TEXT -->
+    <div style="text-align: center; font-weight: bold; color: #c00000; padding: 15px; font-size: 16px; font-family: Arial, sans-serif; border-top: 1px solid #aeb6c4;">
+      Connection Beyond the Ordinary
+    </div>
+  </div>
+  
+  <p style="font-weight: bold; font-size: 16px; margin-top: 30px;">Looking forward your support soon.</p>
+</body>
+</html>`,
+    jsonState: JSON.stringify({
+      root: {
+        type: 'EmailLayout',
+        data: {
+          backdropColor: '#FFFFFF',
+          canvasColor: '#FFFFFF',
+          textColor: '#242424',
+          fontFamily: 'MODERN_SANS',
+          childrenIds: ['block-full'],
+        },
+      },
+      'block-full': {
+        type: 'Html',
+        data: {
+          style: { padding: { top: 20, bottom: 20, right: 20, left: 20 } },
+          props: {
+            content: `
+  <p style="font-weight: bold; font-size: 16px; margin-bottom: 20px;">Dear Sir/Mam,</p>
+  <p style="font-weight: bold; font-size: 16px; margin-bottom: 30px;">
+    Please Refer below our <span style="color: #c00000; text-decoration: underline;">NEXT AVAILABLE IMPORT WEEKLY SCHEDULE</span> for your kind reference,
+  </p>
+
+  <div style="border: 2px solid #aeb6c4; padding: 0;">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="padding: 15px;">
+      <tr>
+        <td width="30%" align="left" valign="middle">
+          <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=600&q=80" alt="Containers" style="width: 100%; min-width: 150px; max-width: 100%; height: auto; border-radius: 4px;" />
+        </td>
+        <td width="40%" align="center" valign="middle">
+          <img src="https://via.placeholder.com/300x100/ffffff/c2410c?text=AERO+BAY+Freight+Solutions" alt="Aero Bay Logo" style="max-width: 100%; height: auto; padding: 0 10px;" />
+        </td>
+        <td width="30%" align="right" valign="middle" style="font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; color: #000; line-height: 1.4;">
+          <strong style="font-size: 16px; text-decoration: underline;">For more info pls reach us:</strong><br/>
+          <a href="mailto:ramya@aerobayfreight.com" style="color: #c00000; text-decoration: none;">ramya@aerobayfreight.com</a><br/>
+          <a href="mailto:impcsmaa@aerobayfreight.com" style="color: #c00000; text-decoration: none;">impcsmaa@aerobayfreight.com</a> ✉️<br/>
+          <span style="color: #c00000; font-size: 14px;">9361101904</span> 🟢<br/>
+          <span style="color: #c00000; font-size: 14px;">044-47972953</span> 📞<br/>
+          <a href="http://www.aerobayfreight.com" style="color: #c00000; text-decoration: none;">www.aerobayfreight.com</a> 🌐
+        </td>
+      </tr>
+    </table>
+
+    <div style="background-color: #c00000; color: white; text-align: center; padding: 12px; font-weight: bold; font-size: 20px; font-family: Arial, sans-serif; margin-bottom: 0;">
+      IMPORT PLANNING SCHEDULE TO CHENNAI - 2026
+    </div>
+
+    <div style="overflow-x: auto; background-image: url('https://upload.wikimedia.org/wikipedia/commons/a/ad/World_map_without_Antarctica.svg'); background-size: contain; background-position: center; background-repeat: no-repeat;">
+      <table style="width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; text-align: center;" border="0">
+        <thead>
+          <tr style="background-color: #002060; color: white; font-weight: bold; font-size: 16px;">
+            <th style="padding: 14px 10px; border: 1px solid #aeb6c4;">S.NO</th>
+            <th style="padding: 14px 10px; border: 1px solid #aeb6c4;">ORIGIN</th>
+            <th style="padding: 14px 10px; border: 1px solid #aeb6c4;">CUT OFF</th>
+            <th style="padding: 14px 10px; border: 1px solid #aeb6c4;">ETD</th>
+            <th style="padding: 14px 10px; border: 1px solid #aeb6c4;">VESSEL NAME</th>
+            <th style="padding: 14px 10px; border: 1px solid #aeb6c4;">ETA</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">1</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">ISTANBUL</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">24.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">04.07.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">UNAYZAH EXPRESS 627E</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">15.08.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">2</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">HAMBURG</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">26.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">03.07.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">MAERSK TANJONG</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">06.08.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">3</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">UK</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">26.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">07.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">MAERSK SAN CLEMENT</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">13.08.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">4</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">GENOA</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">29.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">05.07.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">MARESK SERANGOON</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">19.08.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">5</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">ROTTERDAM</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">26.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">03.07.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">KASSIAKOS 627S</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">17.08.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">6</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">HOCHIMINGH CITY</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">25.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">28.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">WAN HAI 366 W049</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">14.07.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">7</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">SINGAPORE</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">26.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">30.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">SEASPAN SYDNEY W021</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">06.07.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">8</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">BUSAN</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">26.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">30.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">INTERSIA HORIZON W056</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">02.07.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">9</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">SHANGHAI</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">26.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">01.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">TS SHEKUO 2605W</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">14.07.2026</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">10</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">SHENZHEN</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">30.06.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">05.07.2026</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">STARSHIP NEPTUNE W607</td>
+            <td style="padding: 14px 10px; border: 1px solid #aeb6c4; background-color: rgba(255,255,255,0.85);">17.07.2026</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="text-align: center; font-weight: bold; color: #c00000; padding: 15px; font-size: 16px; font-family: Arial, sans-serif; border-top: 1px solid #aeb6c4;">
+      Connection Beyond the Ordinary
+    </div>
+  </div>
+  
+  <p style="font-weight: bold; font-size: 16px; margin-top: 30px;">Looking forward your support soon.</p>`
+          }
+        }
+      }
+    }),
+    previewImage: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=600",
+    category: "logistics",
+    tags: ["freight", "schedule", "logistics", "shipping"],
+    usageCount: 150,
+    createdAt: new Date().toISOString(),
+    isFavorite: false,
+  },
 ];
 
 const defaultBuilderState = {
@@ -501,7 +816,7 @@ const defaultBuilderState = {
   }
 };
 
-export default function Templates() {
+export function EmailTemplateManager({ onBack }: { onBack?: () => void }) {
   const [templates, setTemplates] = useState<Template[]>(sampleTemplates);
   const [isOpen, setIsOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
@@ -511,12 +826,13 @@ export default function Templates() {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  const [editorType, setEditorType] = useState<"html" | "visual">("visual");
+  const freightEditorRef = useRef<FreightEditorRef>(null);
+
+  const [editorType, setEditorType] = useState<"html" | "visual" | "freight" | "canva">("visual");
   const [builderState, setBuilderState] = useState<any>(defaultBuilderState);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
-  
+
   const [formData, setFormData] = useState({
     name: "",
     subject: "",
@@ -527,9 +843,12 @@ export default function Templates() {
   });
 
   // Canva Designs Selector State
+  const [canvaApiKey, setCanvaApiKey] = useState("");
+  const [clientId, setClientId] = useState("");
   const [showCanvaSelector, setShowCanvaSelector] = useState(false);
   const [canvaTarget, setCanvaTarget] = useState<'preview' | { blockId: string } | null>(null);
   const [canvaDesigns, setCanvaDesigns] = useState<any[]>([]);
+  const [isSyncingId, setIsSyncingId] = useState<string | null>(null);
 
   const openCanvaSelector = (target: 'preview' | { blockId: string }) => {
     const saved = localStorage.getItem("cached_canva_designs");
@@ -558,17 +877,131 @@ export default function Templates() {
     setCanvaTarget(null);
   };
 
+  const handleEditSavedCanvaDesign = async (designId: string, editUrl?: string) => {
+    // If we have an editUrl, open it in a popup window to bypass the "Design is private" SDK error
+    if (editUrl) {
+      toast.info("Opening Canva in a new window...");
+      const width = 1200;
+      const height = 800;
+      const left = (window.innerWidth - width) / 2;
+      const top = (window.innerHeight - height) / 2;
+      window.open(
+        editUrl,
+        `canva_editor_${designId}`,
+        `width=${width},height=${height},top=${top},left=${left},popup=yes,menubar=no,toolbar=no`
+      );
+      toast.success("After editing, use 'Reload from Canva' to update the thumbnail!");
+      return;
+    }
+
+    const win = window as any;
+    const activeSdkKey = canvaApiKey || clientId;
+
+    // Ensure script is loaded before checking win.Canva
+    if (!win.Canva || !win.Canva.DesignButton) {
+      const scriptId = "canva-button-sdk";
+      let script = document.getElementById(scriptId) as HTMLScriptElement;
+
+      if (!script) {
+        script = document.createElement("script");
+        script.src = "https://sdk.canva.com/designbutton/v2/api.js";
+        script.id = scriptId;
+        script.async = true;
+        document.head.appendChild(script);
+      }
+
+      toast.info("Loading Canva Editor...");
+
+      await new Promise<void>((resolve, reject) => {
+        if (win.Canva && win.Canva.DesignButton) return resolve();
+        script.addEventListener("load", () => resolve());
+        script.addEventListener("error", () => reject(new Error("Failed to load Canva SDK")));
+      }).catch(err => {
+        toast.error(err.message);
+      });
+    }
+
+    if (!win.Canva || !win.Canva.DesignButton) {
+      return; // If it still failed
+    }
+
+    if (!activeSdkKey) {
+      toast.error("Please configure your Canva Client ID or SDK API Key first");
+      return;
+    }
+
+    try {
+      const api = await win.Canva.DesignButton.initialize({ apiKey: activeSdkKey });
+      api.editDesign({
+        design: {
+          id: designId
+        },
+        onDesignOpen: () => {
+          toast.success("Canva Editor Opened!");
+        },
+        onDesignPublish: (updatedDesign: any) => {
+          if (updatedDesign.exportUrl) {
+            const updatedDesigns = canvaDesigns.map(d => {
+              if (d.canvaDesignId === designId || d.id === designId) {
+                return {
+                  ...d,
+                  imageUrl: updatedDesign.exportUrl,
+                  createdAt: new Date().toISOString()
+                };
+              }
+              return d;
+            });
+            setCanvaDesigns(updatedDesigns);
+            safeSetItem("cached_canva_designs", JSON.stringify(updatedDesigns));
+            toast.success("Design updated and saved successfully!");
+          }
+        }
+      });
+    } catch (err: any) {
+      toast.error("Canva SDK error: " + err.message);
+    }
+  };
+
   // Try to fetch templates from backend, fall back to sample templates
   useEffect(() => {
     fetchTemplates();
+    loadCanvaConfig();
+
+    // Load local storage keys as fallback
+    const key = localStorage.getItem("canva_api_key");
+    if (key) setCanvaApiKey(key);
+
+    // Load Canva SDK
+    const scriptId = "canva-button-sdk";
+    if (!document.getElementById(scriptId)) {
+      const script = document.createElement("script");
+      script.src = "https://sdk.canva.com/designbutton/v2/api.js";
+      script.id = scriptId;
+      script.async = true;
+      script.onload = () => console.log("Canva Button SDK script loaded.");
+      document.head.appendChild(script);
+    }
   }, []);
+
+  const loadCanvaConfig = async () => {
+    try {
+      const response = await api.request<{ success: boolean; config: any }>('/api/canva/config', {
+        requiresAuth: true
+      });
+      if (response.success && response.config) {
+        setClientId(response.config.clientId || "");
+      }
+    } catch (err) {
+      console.error("Failed to load Canva config:", err);
+    }
+  };
 
   const fetchTemplates = async () => {
     try {
       setLoading(true);
       const response = await api.getTemplates();
       console.log('Fetched templates:', response);
-      
+
       if (response.success && response.data && response.data.length > 0) {
         let templateList = [];
         if (Array.isArray(response.data)) {
@@ -576,10 +1009,10 @@ export default function Templates() {
         } else if (response.data.templates) {
           templateList = response.data.templates;
         }
-        
+
         if (templateList.length > 0) {
-          setTemplates(templateList);
-          localStorage.setItem('cached_templates', JSON.stringify(templateList));
+          setTemplates([...templateList, ...sampleTemplates]);
+          safeSetItem('cached_templates', JSON.stringify([...templateList, ...sampleTemplates]));
         } else {
           // Use sample templates if no templates in DB
           setTemplates(sampleTemplates);
@@ -601,7 +1034,7 @@ export default function Templates() {
   const addBlock = (type: string) => {
     const blockId = `block-${Date.now()}`;
     let data: any = {};
-    
+
     if (type === 'Heading') {
       data = {
         style: {
@@ -677,7 +1110,7 @@ export default function Templates() {
       newState.root.data.childrenIds = [...newState.root.data.childrenIds, blockId];
       return newState;
     });
-    
+
     setSelectedBlockId(blockId);
     toast.success(`Added ${type} block`);
   };
@@ -687,7 +1120,7 @@ export default function Templates() {
       const childrenIds = [...prev.root.data.childrenIds];
       const index = childrenIds.indexOf(blockId);
       if (index === -1) return prev;
-      
+
       if (direction === 'up' && index > 0) {
         childrenIds[index] = childrenIds[index - 1];
         childrenIds[index - 1] = blockId;
@@ -695,7 +1128,7 @@ export default function Templates() {
         childrenIds[index] = childrenIds[index + 1];
         childrenIds[index + 1] = blockId;
       }
-      
+
       return {
         ...prev,
         root: {
@@ -726,9 +1159,9 @@ export default function Templates() {
     setBuilderState(prev => {
       const block = prev[blockId];
       if (!block) return prev;
-      
+
       const updatedBlock = JSON.parse(JSON.stringify(block));
-      
+
       let current = updatedBlock.data;
       for (let i = 0; i < keyPath.length - 1; i++) {
         const key = keyPath[i];
@@ -738,7 +1171,7 @@ export default function Templates() {
         current = current[key];
       }
       current[keyPath[keyPath.length - 1]] = value;
-      
+
       return {
         ...prev,
         [blockId]: updatedBlock
@@ -772,12 +1205,26 @@ export default function Templates() {
 
     if (editorType === "visual") {
       try {
-        const compiledHtml = renderToStaticMarkup(builderState, { rootBlockId: "root" });
+        const compiledHtml = readerRenderToStaticMarkup(builderState, { rootBlockId: "root" });
         finalContent = compiledHtml;
         finalJsonState = JSON.stringify(builderState);
       } catch (e) {
         console.error("Failed to compile HTML from builderState:", e);
         toast.error("Failed to compile visual design");
+        return;
+      }
+    } else if (editorType === "freight") {
+      try {
+        toast.info("Capturing freight schedule as image...");
+        const imgHtml = await freightEditorRef.current?.captureAsHTMLImage();
+        if (!imgHtml) {
+          toast.error("Failed to capture freight schedule image");
+          return;
+        }
+        finalContent = imgHtml;
+      } catch (e) {
+        console.error("Failed to capture freight image:", e);
+        toast.error("Failed to capture freight image");
         return;
       }
     } else {
@@ -804,14 +1251,14 @@ export default function Templates() {
       if (editingTemplate) {
         const templateId = editingTemplate._id || editingTemplate.id;
         const response = await api.updateTemplate(templateId!, payload);
-        
+
         if (response.success) {
           await fetchTemplates();
           toast.success("Template updated successfully");
         }
       } else {
         const response = await api.createTemplate(payload);
-        
+
         if (response.success) {
           await fetchTemplates();
           toast.success("Template created successfully");
@@ -854,14 +1301,14 @@ export default function Templates() {
       setEditorType("html");
       setBuilderState(defaultBuilderState);
     }
-    
+
     setSelectedBlockId(null);
     setIsOpen(true);
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this template?')) return;
-    
+
     try {
       const response = await api.deleteTemplate(id);
       if (response.success) {
@@ -884,7 +1331,7 @@ export default function Templates() {
         tags: template.tags,
         previewImage: template.previewImage,
       });
-      
+
       if (response.success) {
         await fetchTemplates();
         toast.success("Template duplicated");
@@ -942,8 +1389,8 @@ export default function Templates() {
   const filteredTemplates = templates.filter(template => {
     const matchesCategory = selectedCategory === "all" || template.category === selectedCategory;
     const matchesSearch = template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          template.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          template.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
+      template.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      template.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
     return matchesCategory && matchesSearch;
   });
 
@@ -968,13 +1415,20 @@ export default function Templates() {
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-            Email Templates
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Create, manage, and optimize beautiful email templates for e-commerce, shipping & logistics
-          </p>
+        <div className="flex items-center gap-4">
+          {onBack && (
+            <Button variant="ghost" size="icon" onClick={onBack} className="rounded-full hover:bg-slate-100">
+              <ArrowLeft className="h-5 w-5 text-slate-600" />
+            </Button>
+          )}
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+              Email Templates
+            </h1>
+            <p className="text-muted-foreground mt-1">
+              Create, manage, and optimize beautiful email templates for e-commerce, shipping & logistics
+            </p>
+          </div>
         </div>
         <div className="flex gap-2">
           <div className="flex rounded-lg border border-border bg-card p-1">
@@ -1024,7 +1478,16 @@ export default function Templates() {
                     </DialogDescription>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-muted-foreground mr-1">Editor Option:</span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => openCanvaSelector('preview')}
+                      className="h-8 px-3 text-xs border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold gap-1.5"
+                    >
+                      <Image className="h-3.5 w-3.5 text-amber-500" />
+                      Saved Canva Designs
+                    </Button>
+                    <span className="text-sm font-medium text-muted-foreground mr-1 border-l border-border pl-3 ml-1">Editor:</span>
                     <div className="flex rounded-lg border border-border bg-card p-1">
                       <Button
                         type="button"
@@ -1050,7 +1513,33 @@ export default function Templates() {
                         className="h-8 px-3 text-xs"
                       >
                         <FileText className="mr-1 h-3.5 w-3.5" />
-                        HTML Code Editor
+                        HTML
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={editorType === "freight" ? "default" : "ghost"}
+                        size="sm"
+                        onClick={() => {
+                          setEditorType("freight");
+                          toast.info("Switched to Freight Schedule Editor");
+                        }}
+                        className="h-8 px-3 text-xs"
+                      >
+                        <Truck className="mr-1 h-3.5 w-3.5" />
+                        Freight
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={editorType === "canva" ? "default" : "ghost"}
+                        size="sm"
+                        onClick={() => {
+                          setEditorType("canva");
+                          toast.info("Switched to Canva AI Designer");
+                        }}
+                        className="h-8 px-3 text-xs border-l border-border rounded-none rounded-r-lg"
+                      >
+                        <Sparkles className="mr-1 h-3.5 w-3.5 text-amber-500" />
+                        Canva AI
                       </Button>
                     </div>
                   </div>
@@ -1110,7 +1599,18 @@ export default function Templates() {
               </div>
 
               {/* EDITOR MAIN WORKSPACE */}
-              {editorType === "html" ? (
+              {editorType === "freight" ? (
+                <div className="flex-1 flex flex-col mt-4 min-h-[500px] border border-border rounded-xl overflow-hidden bg-slate-50 relative">
+                  <FreightScheduleEditor
+                    ref={freightEditorRef}
+                    embedded
+                  />
+                </div>
+              ) : editorType === "canva" ? (
+                <div className="flex-1 flex flex-col mt-4 min-h-[500px] border border-border rounded-xl overflow-hidden bg-white relative">
+                  <CanvaAIGenerator />
+                </div>
+              ) : editorType === "html" ? (
                 /* HTML TEXTAREA EDITOR WORKSPACE */
                 <div className="flex-1 flex flex-col overflow-y-auto mt-4 space-y-4">
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1133,7 +1633,7 @@ export default function Templates() {
                           ))}
                         </div>
                       </div>
-                      
+
                       <div className="space-y-2">
                         <Label htmlFor="content" className="text-xs font-semibold">Email Content (HTML code)</Label>
                         <Textarea
@@ -1169,7 +1669,7 @@ export default function Templates() {
                           </Button>
                         </div>
                       </div>
-                      
+
                       {formData.previewImage && (
                         <div className="relative rounded-lg overflow-hidden border border-border">
                           <img src={formData.previewImage} alt="Preview" className="w-full h-32 object-cover" />
@@ -1195,9 +1695,9 @@ export default function Templates() {
                     <div className="p-4 border-b border-border">
                       <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Add Elements</h4>
                       <div className="grid grid-cols-2 gap-2 mt-3">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           type="button"
                           onClick={() => addBlock('Heading')}
                           className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
@@ -1205,9 +1705,9 @@ export default function Templates() {
                           <Sparkles className="h-4 w-4 text-indigo-500" />
                           Heading
                         </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           type="button"
                           onClick={() => addBlock('Text')}
                           className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
@@ -1215,9 +1715,9 @@ export default function Templates() {
                           <FileText className="h-4 w-4 text-blue-500" />
                           Paragraph
                         </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           type="button"
                           onClick={() => addBlock('Button')}
                           className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
@@ -1225,9 +1725,9 @@ export default function Templates() {
                           <Zap className="h-4 w-4 text-amber-500" />
                           Button
                         </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           type="button"
                           onClick={() => addBlock('Image')}
                           className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
@@ -1235,9 +1735,9 @@ export default function Templates() {
                           <Image className="h-4 w-4 text-emerald-500" />
                           Image
                         </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           type="button"
                           onClick={() => addBlock('Divider')}
                           className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
@@ -1245,9 +1745,9 @@ export default function Templates() {
                           <Palette className="h-4 w-4 text-purple-500" />
                           Divider
                         </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           type="button"
                           onClick={() => addBlock('Spacer')}
                           className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
@@ -1255,9 +1755,19 @@ export default function Templates() {
                           <Clock className="h-4 w-4 text-rose-500" />
                           Spacer
                         </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          type="button"
+                          onClick={() => addBlock('Html')}
+                          className="flex flex-col h-16 justify-center items-center gap-1.5 hover:border-primary text-[10px]"
+                        >
+                          <Code className="h-4 w-4 text-cyan-500" />
+                          HTML / Table
+                        </Button>
                       </div>
                     </div>
-                    
+
                     <div className="p-4 flex-1">
                       <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Template Layout Layers</h4>
                       <div className="space-y-1">
@@ -1273,8 +1783,8 @@ export default function Templates() {
                           const block = builderState[id];
                           if (!block) return null;
                           return (
-                            <div 
-                              key={id} 
+                            <div
+                              key={id}
                               className={`group flex items-center justify-between px-3 py-1.5 rounded-lg text-xs transition-all ${selectedBlockId === id ? 'bg-primary/5 border border-primary/20 text-primary' : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-muted-foreground'}`}
                             >
                               <button
@@ -1286,25 +1796,25 @@ export default function Templates() {
                                 {block.type} Block
                               </button>
                               <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button 
-                                  type="button" 
-                                  onClick={() => moveBlock(id, 'up')} 
+                                <button
+                                  type="button"
+                                  onClick={() => moveBlock(id, 'up')}
                                   disabled={index === 0}
                                   className="p-1 text-[10px] rounded hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30"
                                 >
                                   ▲
                                 </button>
-                                <button 
-                                  type="button" 
-                                  onClick={() => moveBlock(id, 'down')} 
+                                <button
+                                  type="button"
+                                  onClick={() => moveBlock(id, 'down')}
                                   disabled={index === builderState.root.data.childrenIds.length - 1}
                                   className="p-1 text-[10px] rounded hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30"
                                 >
                                   ▼
                                 </button>
-                                <button 
-                                  type="button" 
-                                  onClick={() => deleteBlock(id)} 
+                                <button
+                                  type="button"
+                                  onClick={() => deleteBlock(id)}
                                   className="p-1 text-[10px] rounded hover:bg-red-100 hover:text-red-500"
                                 >
                                   ✕
@@ -1319,7 +1829,7 @@ export default function Templates() {
 
                   {/* CENTER PANEL: Canvas Workspace & Sandbox */}
                   <div className="flex-1 flex flex-col overflow-hidden bg-slate-100/40 dark:bg-slate-900/10">
-                    <Tabs defaultValue="edit-canvas" className="flex-1 flex flex-col">
+                    <Tabs defaultValue="edit-canvas" className="flex-1 flex flex-col overflow-hidden">
                       <div className="px-4 py-2 border-b border-border bg-card flex items-center justify-between">
                         <TabsList className="h-8">
                           <TabsTrigger value="edit-canvas" className="text-xs h-7">Designer Workspace</TabsTrigger>
@@ -1345,8 +1855,8 @@ export default function Templates() {
 
                       <TabsContent value="edit-canvas" className="flex-1 overflow-y-auto p-6 focus-visible:outline-none focus-visible:ring-0">
                         <div className="mx-auto max-w-2xl bg-white dark:bg-slate-950 rounded-xl shadow-soft border border-border min-h-[500px] flex flex-col overflow-hidden">
-                          <div 
-                            style={{ 
+                          <div
+                            style={{
                               backgroundColor: builderState.root?.data?.backdropColor || '#F8FAF8',
                               padding: '40px 20px',
                               flex: 1,
@@ -1355,13 +1865,13 @@ export default function Templates() {
                               alignItems: 'center'
                             }}
                           >
-                            <div 
-                              style={{ 
+                            <div
+                              style={{
                                 backgroundColor: builderState.root?.data?.canvasColor || '#FFFFFF',
                                 color: builderState.root?.data?.textColor || '#242424',
-                                fontFamily: builderState.root?.data?.fontFamily === 'GEORGIA' ? 'Georgia, serif' : 
-                                            builderState.root?.data?.fontFamily === 'RETRO_SERIF' ? '"Times New Roman", Times, serif' :
-                                            builderState.root?.data?.fontFamily === 'CLASSIC_SANS' ? 'Helvetica, Arial, sans-serif' : 'Inter, system-ui, sans-serif',
+                                fontFamily: builderState.root?.data?.fontFamily === 'GEORGIA' ? 'Georgia, serif' :
+                                  builderState.root?.data?.fontFamily === 'RETRO_SERIF' ? '"Times New Roman", Times, serif' :
+                                    builderState.root?.data?.fontFamily === 'CLASSIC_SANS' ? 'Helvetica, Arial, sans-serif' : 'Inter, system-ui, sans-serif',
                                 width: '100%',
                                 maxWidth: '600px',
                                 borderRadius: '8px',
@@ -1381,9 +1891,9 @@ export default function Templates() {
                                   const block = builderState[id];
                                   if (!block) return null;
                                   const isSelected = selectedBlockId === id;
-                                  
+
                                   return (
-                                    <div 
+                                    <div
                                       key={id}
                                       onClick={(e) => {
                                         e.stopPropagation();
@@ -1393,8 +1903,8 @@ export default function Templates() {
                                     >
                                       <div className={`absolute -top-2.5 left-3 z-10 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm transition-opacity flex items-center gap-1 ${isSelected ? 'bg-indigo-600 text-white opacity-100' : 'bg-slate-500 text-white opacity-0 group-hover:opacity-100'}`}>
                                         <span>{block.type}</span>
-                                        <button 
-                                          type="button" 
+                                        <button
+                                          type="button"
                                           onClick={(e) => { e.stopPropagation(); deleteBlock(id); }}
                                           className="ml-1 hover:text-red-300 font-bold"
                                         >
@@ -1402,7 +1912,7 @@ export default function Templates() {
                                         </button>
                                       </div>
 
-                                      <div 
+                                      <div
                                         style={{
                                           textAlign: block.data.style?.textAlign || 'left',
                                           paddingTop: `${block.data.style?.padding?.top ?? 12}px`,
@@ -1412,7 +1922,7 @@ export default function Templates() {
                                         }}
                                       >
                                         {block.type === 'Heading' && (
-                                          <h1 
+                                          <h1
                                             style={{
                                               fontSize: block.data.props?.level === 'h1' ? '28px' : block.data.props?.level === 'h2' ? '22px' : '18px',
                                               fontWeight: 'bold',
@@ -1423,11 +1933,11 @@ export default function Templates() {
                                             {block.data.props?.text}
                                           </h1>
                                         )}
-                                        
+
                                         {block.type === 'Text' && (
-                                          <p 
-                                            style={{ 
-                                              fontSize: `${block.data.style?.fontSize || 16}px`, 
+                                          <p
+                                            style={{
+                                              fontSize: `${block.data.style?.fontSize || 16}px`,
                                               margin: 0,
                                               lineHeight: 1.5,
                                               color: block.data.style?.color || 'inherit'
@@ -1436,10 +1946,10 @@ export default function Templates() {
                                             {block.data.props?.text}
                                           </p>
                                         )}
-                                        
+
                                         {block.type === 'Button' && (
                                           <div style={{ textAlign: block.data.style?.textAlign || 'center' }}>
-                                            <span 
+                                            <span
                                               style={{
                                                 backgroundColor: block.data.style?.backgroundColor || '#6366f1',
                                                 color: block.data.style?.color || '#ffffff',
@@ -1454,26 +1964,26 @@ export default function Templates() {
                                             </span>
                                           </div>
                                         )}
-                                        
+
                                         {block.type === 'Image' && (
                                           <div style={{ textAlign: block.data.style?.textAlign || 'center' }}>
-                                            <img 
-                                              src={block.data.props?.url} 
+                                            <img
+                                              src={block.data.props?.url}
                                               alt={block.data.props?.alt}
-                                              style={{ 
-                                                maxWidth: '100%', 
+                                              style={{
+                                                maxWidth: '100%',
                                                 width: block.data.props?.width || 'auto',
                                                 borderRadius: '4px',
                                                 display: 'inline-block'
-                                              }} 
+                                              }}
                                             />
                                           </div>
                                         )}
-                                        
+
                                         {block.type === 'Divider' && (
                                           <hr style={{ border: 'none', borderTop: `1px solid ${block.data.props?.color || '#e2e8f0'}` }} />
                                         )}
-                                        
+
                                         {block.type === 'Spacer' && (
                                           <div style={{ height: `${block.data.props?.height || 24}px` }} />
                                         )}
@@ -1508,7 +2018,7 @@ export default function Templates() {
                         {selectedBlockId ? `${builderState[selectedBlockId]?.type}` : 'Global'}
                       </Badge>
                     </div>
-                    
+
                     <div className="p-4 flex-1">
                       {!selectedBlockId ? (
                         /* GLOBAL SETTINGS */
@@ -1517,8 +2027,8 @@ export default function Templates() {
                             <Label className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Typography</Label>
                             <div className="space-y-1">
                               <Label className="text-xs">Font Family</Label>
-                              <Select 
-                                value={builderState.root?.data?.fontFamily || 'MODERN_SANS'} 
+                              <Select
+                                value={builderState.root?.data?.fontFamily || 'MODERN_SANS'}
                                 onValueChange={(val) => updateRootData('fontFamily', val)}
                               >
                                 <SelectTrigger className="h-8 text-xs">
@@ -1533,19 +2043,19 @@ export default function Templates() {
                               </Select>
                             </div>
                           </div>
-                          
+
                           <div className="space-y-2 pt-2 border-t border-border">
                             <Label className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Color Palette</Label>
                             <div className="space-y-1">
                               <Label className="text-xs">Outer Backdrop Color</Label>
                               <div className="flex gap-2">
-                                <Input 
-                                  type="color" 
+                                <Input
+                                  type="color"
                                   value={builderState.root?.data?.backdropColor || '#f8fafc'}
                                   onChange={(e) => updateRootData('backdropColor', e.target.value)}
                                   className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
                                 />
-                                <Input 
+                                <Input
                                   value={builderState.root?.data?.backdropColor || '#f8fafc'}
                                   onChange={(e) => updateRootData('backdropColor', e.target.value)}
                                   className="h-8 text-xs flex-1"
@@ -1556,13 +2066,13 @@ export default function Templates() {
                             <div className="space-y-1 mt-2">
                               <Label className="text-xs">Inner Canvas Color</Label>
                               <div className="flex gap-2">
-                                <Input 
-                                  type="color" 
+                                <Input
+                                  type="color"
                                   value={builderState.root?.data?.canvasColor || '#ffffff'}
                                   onChange={(e) => updateRootData('canvasColor', e.target.value)}
                                   className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
                                 />
-                                <Input 
+                                <Input
                                   value={builderState.root?.data?.canvasColor || '#ffffff'}
                                   onChange={(e) => updateRootData('canvasColor', e.target.value)}
                                   className="h-8 text-xs flex-1"
@@ -1573,13 +2083,13 @@ export default function Templates() {
                             <div className="space-y-1 mt-2">
                               <Label className="text-xs">Global Text Color</Label>
                               <div className="flex gap-2">
-                                <Input 
-                                  type="color" 
+                                <Input
+                                  type="color"
                                   value={builderState.root?.data?.textColor || '#334155'}
                                   onChange={(e) => updateRootData('textColor', e.target.value)}
                                   className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
                                 />
-                                <Input 
+                                <Input
                                   value={builderState.root?.data?.textColor || '#334155'}
                                   onChange={(e) => updateRootData('textColor', e.target.value)}
                                   className="h-8 text-xs flex-1"
@@ -1596,7 +2106,7 @@ export default function Templates() {
                             <>
                               <div className="space-y-1">
                                 <Label className="text-xs">Heading Text</Label>
-                                <Textarea 
+                                <Textarea
                                   value={builderState[selectedBlockId].data.props?.text || ''}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['props', 'text'], e.target.value)}
                                   className="text-xs min-h-[60px]"
@@ -1604,7 +2114,7 @@ export default function Templates() {
                               </div>
                               <div className="space-y-1">
                                 <Label className="text-xs">Size Level</Label>
-                                <Select 
+                                <Select
                                   value={builderState[selectedBlockId].data.props?.level || 'h1'}
                                   onValueChange={(val) => updateBlockData(selectedBlockId, ['props', 'level'], val)}
                                 >
@@ -1621,12 +2131,24 @@ export default function Templates() {
                             </>
                           )}
 
+                          {/* Html Settings */}
+                          {builderState[selectedBlockId]?.type === 'Html' && (
+                            <div className="space-y-1">
+                              <Label className="text-xs">HTML / Table Content</Label>
+                              <Textarea
+                                value={builderState[selectedBlockId].data.props?.content || ''}
+                                onChange={(e) => updateBlockData(selectedBlockId, ['props', 'content'], e.target.value)}
+                                className="text-xs min-h-[150px] font-mono"
+                              />
+                            </div>
+                          )}
+
                           {/* Paragraph/Text Settings */}
                           {builderState[selectedBlockId]?.type === 'Text' && (
                             <>
                               <div className="space-y-1">
                                 <Label className="text-xs">Paragraph Content</Label>
-                                <Textarea 
+                                <Textarea
                                   value={builderState[selectedBlockId].data.props?.text || ''}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['props', 'text'], e.target.value)}
                                   className="text-xs min-h-[100px]"
@@ -1634,7 +2156,7 @@ export default function Templates() {
                               </div>
                               <div className="space-y-1">
                                 <Label className="text-xs">Font Size (px)</Label>
-                                <Input 
+                                <Input
                                   type="number"
                                   value={builderState[selectedBlockId].data.style?.fontSize || 16}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['style', 'fontSize'], Number(e.target.value))}
@@ -1649,7 +2171,7 @@ export default function Templates() {
                             <>
                               <div className="space-y-1">
                                 <Label className="text-xs">Button Text</Label>
-                                <Input 
+                                <Input
                                   value={builderState[selectedBlockId].data.props?.text || ''}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['props', 'text'], e.target.value)}
                                   className="h-8 text-xs"
@@ -1657,7 +2179,7 @@ export default function Templates() {
                               </div>
                               <div className="space-y-1">
                                 <Label className="text-xs">Link Destination URL</Label>
-                                <Input 
+                                <Input
                                   value={builderState[selectedBlockId].data.props?.url || ''}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['props', 'url'], e.target.value)}
                                   className="h-8 text-xs"
@@ -1666,13 +2188,13 @@ export default function Templates() {
                               <div className="space-y-1">
                                 <Label className="text-xs">Background Color</Label>
                                 <div className="flex gap-2">
-                                  <Input 
-                                    type="color" 
+                                  <Input
+                                    type="color"
                                     value={builderState[selectedBlockId].data.style?.backgroundColor || '#6366f1'}
                                     onChange={(e) => updateBlockData(selectedBlockId, ['style', 'backgroundColor'], e.target.value)}
                                     className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
                                   />
-                                  <Input 
+                                  <Input
                                     value={builderState[selectedBlockId].data.style?.backgroundColor || '#6366f1'}
                                     onChange={(e) => updateBlockData(selectedBlockId, ['style', 'backgroundColor'], e.target.value)}
                                     className="h-8 text-xs flex-1"
@@ -1682,13 +2204,13 @@ export default function Templates() {
                               <div className="space-y-1">
                                 <Label className="text-xs">Text Color</Label>
                                 <div className="flex gap-2">
-                                  <Input 
-                                    type="color" 
+                                  <Input
+                                    type="color"
                                     value={builderState[selectedBlockId].data.style?.color || '#ffffff'}
                                     onChange={(e) => updateBlockData(selectedBlockId, ['style', 'color'], e.target.value)}
                                     className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
                                   />
-                                  <Input 
+                                  <Input
                                     value={builderState[selectedBlockId].data.style?.color || '#ffffff'}
                                     onChange={(e) => updateBlockData(selectedBlockId, ['style', 'color'], e.target.value)}
                                     className="h-8 text-xs flex-1"
@@ -1697,7 +2219,7 @@ export default function Templates() {
                               </div>
                               <div className="space-y-1">
                                 <Label className="text-xs">Border Radius (px)</Label>
-                                <Input 
+                                <Input
                                   type="number"
                                   value={builderState[selectedBlockId].data.style?.borderRadius || 6}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['style', 'borderRadius'], Number(e.target.value))}
@@ -1712,15 +2234,15 @@ export default function Templates() {
                             <>
                               <div className="space-y-1">
                                 <Label className="text-xs">Image URL Source</Label>
-                                <Input 
+                                <Input
                                   value={builderState[selectedBlockId].data.props?.url || ''}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['props', 'url'], e.target.value)}
                                   className="h-8 text-xs"
                                 />
-                                <Button 
-                                  size="sm" 
-                                  variant="outline" 
-                                  type="button" 
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  type="button"
                                   onClick={() => openCanvaSelector({ blockId: selectedBlockId })}
                                   className="w-full mt-1.5 text-[10px] h-7 border-amber-200/50 hover:bg-amber-50/50 text-slate-700"
                                 >
@@ -1729,7 +2251,7 @@ export default function Templates() {
                               </div>
                               <div className="space-y-1">
                                 <Label className="text-xs">Alt Text Description</Label>
-                                <Input 
+                                <Input
                                   value={builderState[selectedBlockId].data.props?.alt || ''}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['props', 'alt'], e.target.value)}
                                   className="h-8 text-xs"
@@ -1737,7 +2259,7 @@ export default function Templates() {
                               </div>
                               <div className="space-y-1">
                                 <Label className="text-xs">Width Configuration</Label>
-                                <Input 
+                                <Input
                                   value={builderState[selectedBlockId].data.props?.width || '100%'}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['props', 'width'], e.target.value)}
                                   className="h-8 text-xs"
@@ -1751,13 +2273,13 @@ export default function Templates() {
                             <div className="space-y-1">
                               <Label className="text-xs">Line Color</Label>
                               <div className="flex gap-2">
-                                <Input 
-                                  type="color" 
+                                <Input
+                                  type="color"
                                   value={builderState[selectedBlockId].data.props?.color || '#e2e8f0'}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['props', 'color'], e.target.value)}
                                   className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
                                 />
-                                <Input 
+                                <Input
                                   value={builderState[selectedBlockId].data.props?.color || '#e2e8f0'}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['props', 'color'], e.target.value)}
                                   className="h-8 text-xs flex-1"
@@ -1770,7 +2292,7 @@ export default function Templates() {
                           {builderState[selectedBlockId]?.type === 'Spacer' && (
                             <div className="space-y-1">
                               <Label className="text-xs">Vertical Height (px)</Label>
-                              <Input 
+                              <Input
                                 type="number"
                                 value={builderState[selectedBlockId].data.props?.height || 24}
                                 onChange={(e) => updateBlockData(selectedBlockId, ['props', 'height'], Number(e.target.value))}
@@ -1805,13 +2327,13 @@ export default function Templates() {
                             <div className="space-y-1">
                               <Label className="text-xs">Color Selection</Label>
                               <div className="flex gap-2">
-                                <Input 
-                                  type="color" 
+                                <Input
+                                  type="color"
                                   value={builderState[selectedBlockId].data.style?.color || '#242424'}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['style', 'color'], e.target.value)}
                                   className="w-8 h-8 p-0 border-0 rounded cursor-pointer"
                                 />
-                                <Input 
+                                <Input
                                   value={builderState[selectedBlockId].data.style?.color || '#242424'}
                                   onChange={(e) => updateBlockData(selectedBlockId, ['style', 'color'], e.target.value)}
                                   className="h-8 text-xs flex-1"
@@ -1827,7 +2349,7 @@ export default function Templates() {
                               <div className="grid grid-cols-2 gap-2">
                                 <div className="space-y-1">
                                   <Label className="text-[10px] text-muted-foreground">Top</Label>
-                                  <Input 
+                                  <Input
                                     type="number"
                                     value={builderState[selectedBlockId].data.style?.padding?.top ?? 12}
                                     onChange={(e) => updateBlockData(selectedBlockId, ['style', 'padding', 'top'], Number(e.target.value))}
@@ -1836,7 +2358,7 @@ export default function Templates() {
                                 </div>
                                 <div className="space-y-1">
                                   <Label className="text-[10px] text-muted-foreground">Bottom</Label>
-                                  <Input 
+                                  <Input
                                     type="number"
                                     value={builderState[selectedBlockId].data.style?.padding?.bottom ?? 12}
                                     onChange={(e) => updateBlockData(selectedBlockId, ['style', 'padding', 'bottom'], Number(e.target.value))}
@@ -1845,7 +2367,7 @@ export default function Templates() {
                                 </div>
                                 <div className="space-y-1">
                                   <Label className="text-[10px] text-muted-foreground">Left</Label>
-                                  <Input 
+                                  <Input
                                     type="number"
                                     value={builderState[selectedBlockId].data.style?.padding?.left ?? 24}
                                     onChange={(e) => updateBlockData(selectedBlockId, ['style', 'padding', 'left'], Number(e.target.value))}
@@ -1854,7 +2376,7 @@ export default function Templates() {
                                 </div>
                                 <div className="space-y-1">
                                   <Label className="text-[10px] text-muted-foreground">Right</Label>
-                                  <Input 
+                                  <Input
                                     type="number"
                                     value={builderState[selectedBlockId].data.style?.padding?.right ?? 24}
                                     onChange={(e) => updateBlockData(selectedBlockId, ['style', 'padding', 'right'], Number(e.target.value))}
@@ -1870,7 +2392,7 @@ export default function Templates() {
                   </div>
                 </div>
               )}
-              
+
               <DialogFooter className="pt-4 border-t border-border mt-auto flex-shrink-0 flex items-center justify-between">
                 <Button variant="outline" type="button" onClick={() => setIsOpen(false)}>
                   Cancel
@@ -1971,7 +2493,7 @@ export default function Templates() {
           </div>
           <h2 className="mb-2 text-2xl font-semibold">No Templates Found</h2>
           <p className="mb-6 max-w-md text-muted-foreground">
-            {searchQuery || selectedCategory !== "all" 
+            {searchQuery || selectedCategory !== "all"
               ? "Try adjusting your filters to see more templates"
               : "Create your first email template to start engaging with customers"}
           </p>
@@ -1995,8 +2517,8 @@ export default function Templates() {
             >
               {template.previewImage && (
                 <div className="relative h-40 overflow-hidden bg-muted">
-                  <img 
-                    src={template.previewImage} 
+                  <img
+                    src={template.previewImage}
                     alt={template.name}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
@@ -2136,38 +2658,103 @@ export default function Templates() {
             </DialogDescription>
           </DialogHeader>
 
-          {canvaDesigns.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground border-2 border-dashed border-border rounded-xl">
-              <p className="font-semibold text-sm">No Canva designs found in library</p>
-              <p className="text-xs text-muted-foreground/80 mt-1">
-                Go to the AI Assistant -&gt; Canva Design Studio page to create or import some designs!
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-4">
-              {canvaDesigns.map((design: any) => (
-                <div 
-                  key={design.id} 
-                  onClick={() => handleSelectCanvaDesign(design.imageUrl)}
-                  className="group rounded-xl border border-border overflow-hidden bg-slate-50 flex flex-col relative shadow-sm hover:shadow-soft hover:border-amber-500 cursor-pointer transition-all duration-200"
-                >
-                  <div className="relative aspect-video bg-muted border-b border-border flex items-center justify-center overflow-hidden">
-                    <img 
-                      src={design.imageUrl} 
-                      alt={design.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                    />
+          <div className="w-full mt-4">
+            {canvaDesigns.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground border-2 border-dashed border-border rounded-xl">
+                <p className="font-semibold text-sm">No Canva designs found in library</p>
+                <p className="text-xs text-muted-foreground/80 mt-1">
+                  Switch to the "Canva AI" editor tab in the main window to generate and save one!
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                {canvaDesigns.map((design: any) => (
+                  <div
+                    key={design.id}
+                    className="group rounded-xl border border-border overflow-hidden bg-slate-50 flex flex-col relative shadow-sm hover:shadow-soft hover:border-amber-500 transition-all duration-200"
+                  >
+                    <div
+                      className="relative aspect-video bg-muted border-b border-border flex items-center justify-center overflow-hidden cursor-pointer"
+                      onClick={() => handleSelectCanvaDesign(design.imageUrl)}
+                    >
+                      <img
+                        src={design.imageUrl}
+                        alt={design.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                        <span className="bg-amber-500 text-white text-xs font-bold px-3 py-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-sm">
+                          Insert into Template
+                        </span>
+                      </div>
+                    </div>
+                    <div className="p-3 text-xs bg-card flex flex-col justify-between flex-1 gap-2">
+                      <div>
+                        <p className="font-extrabold text-slate-800 line-clamp-1">{design.name}</p>
+                        <p className="text-[9px] text-muted-foreground uppercase font-semibold mt-0.5">
+                          {design.type} • {design.width}x{design.height}
+                        </p>
+                      </div>
+                      {(design.editUrl || design.canvaDesignId) && (
+                        <div className="pt-2 border-t border-border flex flex-col gap-1.5">
+                          {design.editUrl && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const designIdToEdit = design.canvaDesignId || design.id;
+                                handleEditSavedCanvaDesign(designIdToEdit, design.editUrl);
+                              }}
+                              className="w-full bg-[#00c4cc] hover:bg-[#00b0b8] text-white font-extrabold py-1.5 px-2 rounded flex items-center justify-center gap-1.5 transition-colors text-[10px]"
+                            >
+                              <Edit className="h-3 w-3" />
+                              Edit in Canva
+                            </button>
+                          )}
+                          {design.canvaDesignId && (
+                            <button
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                setIsSyncingId(design.id);
+                                const token = localStorage.getItem("auth_token");
+                                try {
+                                  const response = await api.client.post('/canva/export',
+                                    { design_id: design.canvaDesignId },
+                                    { headers: { Authorization: `Bearer ${token}` } }
+                                  );
+                                  if (response.data.success && response.data.imageUrl) {
+                                    const updatedDesigns = canvaDesigns.map((d: any) => {
+                                      if (d.id === design.id) {
+                                        return { ...d, imageUrl: response.data.imageUrl };
+                                      }
+                                      return d;
+                                    });
+                                    setCanvaDesigns(updatedDesigns);
+                                    safeSetItem("cached_canva_designs", JSON.stringify(updatedDesigns));
+                                    toast.success("Design refreshed from Canva!");
+                                  } else {
+                                    throw new Error("Sync failed");
+                                  }
+                                } catch (err) {
+                                  toast.error("Failed to sync design");
+                                } finally {
+                                  setIsSyncingId(null);
+                                }
+                              }}
+                              disabled={isSyncingId === design.id}
+                              className="w-full bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-white font-extrabold py-1.5 px-2 rounded flex items-center justify-center gap-1.5 transition-colors text-[10px]"
+                            >
+                              {isSyncingId === design.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+                              Reload from Canva
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="p-3 text-xs bg-card">
-                    <p className="font-extrabold text-slate-800 line-clamp-1">{design.name}</p>
-                    <p className="text-[9px] text-muted-foreground uppercase font-semibold mt-0.5">
-                      {design.type} • {design.width}x{design.height}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
 
           <DialogFooter className="border-t border-border pt-4">
             <Button variant="outline" onClick={() => setShowCanvaSelector(false)}>
@@ -2176,6 +2763,126 @@ export default function Templates() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+    </div>
+  );
+}
+
+export default function TemplatesHub() {
+  const [activeView, setActiveView] = useState<'hub' | 'email' | 'whatsapp'>('hub');
+  const [waTemplates, setWaTemplates] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (activeView === 'whatsapp') {
+      api.getWhatsAppTemplates().then(res => {
+        if (Array.isArray(res)) {
+          setWaTemplates(res);
+        } else if (res && res.success && res.data) {
+          setWaTemplates(res.data);
+        }
+      }).catch(err => {
+        console.warn("Failed to fetch WhatsApp templates", err);
+      });
+    }
+  }, [activeView]);
+
+  const handleCreateWaTemplate = async (tpl: any) => {
+    try {
+      const newTpl = await api.createWhatsAppTemplate(tpl);
+      setWaTemplates(prev => [newTpl, ...prev]);
+      toast.success("Template deployed to directory");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to deploy template");
+      throw err;
+    }
+  };
+
+  const handleDeleteWaTemplate = async (id: string) => {
+    try {
+      const response = await api.deleteWhatsAppTemplate(id);
+      if (response && response.success) {
+        setWaTemplates(prev => prev.filter(t => t.id !== id));
+        toast.success("Template deleted successfully");
+      }
+    } catch (err: any) {
+      toast.error("Failed to delete template");
+    }
+  };
+
+  if (activeView === 'email') {
+    return <EmailTemplateManager onBack={() => setActiveView('hub')} />;
+  }
+
+  if (activeView === 'whatsapp') {
+    return (
+      <div className="space-y-6 animate-fade-in py-6">
+        <div className="flex flex-col md:flex-row md:items-center gap-4 border-b border-slate-200/50 pb-5 max-w-7xl mx-auto">
+          <Button variant="ghost" size="icon" onClick={() => setActiveView('hub')} className="rounded-full hover:bg-slate-100 flex-shrink-0">
+            <ArrowLeft className="h-5 w-5 text-slate-600" />
+          </Button>
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2">
+              <Smartphone className="h-8 w-8 text-emerald-600" />
+              <span>WhatsApp Templates</span>
+            </h1>
+            <p className="text-slate-500 mt-1 font-medium">
+              Create Meta-approved templates for WhatsApp campaigns.
+            </p>
+          </div>
+        </div>
+        <div className="max-w-7xl mx-auto">
+          <WhatsAppTemplateBuilder
+            templates={waTemplates}
+            onCreateTemplate={handleCreateWaTemplate}
+            onDeleteTemplate={handleDeleteWaTemplate}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-in max-w-5xl mx-auto py-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Template Manager</h1>
+        <p className="text-muted-foreground mt-1">Select a channel to manage your message templates.</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+        {/* Email Card */}
+        <div
+          onClick={() => setActiveView('email')}
+          className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer group hover:border-indigo-300"
+        >
+          <div className="h-14 w-14 bg-indigo-50 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <Mail className="h-7 w-7 text-indigo-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">Email Templates</h2>
+          <p className="text-slate-500 mb-6 line-clamp-2">
+            Design beautiful HTML emails using our visual builder, AI generator, or code editor.
+          </p>
+          <div className="flex items-center text-sm font-semibold text-indigo-600">
+            Open Email Templates <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+          </div>
+        </div>
+
+        {/* WhatsApp Card */}
+        <div
+          onClick={() => setActiveView('whatsapp')}
+          className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer group hover:border-emerald-300"
+        >
+          <div className="h-14 w-14 bg-emerald-50 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <Smartphone className="h-7 w-7 text-emerald-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">WhatsApp Templates</h2>
+          <p className="text-slate-500 mb-6 line-clamp-2">
+            Manage your Meta-approved WhatsApp templates with interactive buttons and rich media.
+          </p>
+          <div className="flex items-center text-sm font-semibold text-emerald-600">
+            Open WhatsApp Templates <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

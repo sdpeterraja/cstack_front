@@ -168,9 +168,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [toast, navigate]);
 
+  // -------- UPDATE USER --------
+  const updateUser = useCallback((userData: Partial<User>) => {
+    setUser(prev => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...userData };
+      localStorage.setItem('auth_user', JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
   return (
     <AuthContext.Provider
-      value={{ user, token, isAuthenticated, isLoading, login, signup, logout }}
+      value={{ user, token, isAuthenticated, isLoading, login, signup, logout, updateUser } as any}
     >
       {children}
     </AuthContext.Provider>

@@ -25,10 +25,12 @@ const PRESETS = [
     headerType: "TEXT",
     headerText: "FLASH SALE ACTIVATED! 🔥",
     bodyText: "Hey {{1}}, our biggest sale of the year is live! Get {{2}}% off EVERYTHING using discount code {{3}} at checkout.",
-    footerText: "Offer expires in 12 hours. T&C Apply.",
+    footerText: "Offer expires in 12 hours",
     buttons: [
-      { type: "URL", text: "Shop Sale Now", urlValue: "https://example.com/flash-sale" },
-      { type: "QUICK_REPLY", text: "Opt-out STOP" }
+      { type: "URL", text: "Shop Sale Now", urlValue: "https://example.com/flash-sale" }
+    ],
+    examples: [
+      ["John", "50", "FLASH50"]
     ]
   },
   {
@@ -40,6 +42,9 @@ const PRESETS = [
     footerText: "App Login Verification Code.",
     buttons: [
       { type: "QUICK_REPLY", text: "Copy Code" }
+    ],
+    examples: [
+      ["123456", "10"]
     ]
   },
   {
@@ -52,6 +57,9 @@ const PRESETS = [
     buttons: [
       { type: "URL", text: "Track Deliveries", urlValue: "https://example.com/track" },
       { type: "PHONE", text: "Call Courier", phoneValue: "+15555550192" }
+    ],
+    examples: [
+      ["Jane", "ORD-89823", "FedEx"]
     ]
   }
 ];
@@ -68,6 +76,7 @@ export default function WhatsAppTemplateBuilder(props: TemplateBuilderProps) {
   const [bodyText, setBodyText] = useState("");
   const [footerText, setFooterText] = useState("");
   const [buttons, setButtons] = useState<TemplateButton[]>([]);
+  const [examples, setExamples] = useState<string[][]>([]);
 
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<{ status: 'success' | 'error', text: string } | null>(null);
@@ -109,6 +118,11 @@ export default function WhatsAppTemplateBuilder(props: TemplateBuilderProps) {
     setBodyText(preset.bodyText);
     setFooterText(preset.footerText || "");
     setButtons(preset.buttons as any);
+    if (preset.examples) {
+      setExamples(preset.examples);
+    } else {
+      setExamples([]);
+    }
   };
 
   // Submit Template form
@@ -132,6 +146,7 @@ export default function WhatsAppTemplateBuilder(props: TemplateBuilderProps) {
         bodyText,
         footerText: footerText.trim() || undefined,
         buttons,
+        examples: examples.length > 0 ? examples : undefined,
         status: "APPROVED"
       });
 

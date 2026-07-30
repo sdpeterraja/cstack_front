@@ -168,6 +168,37 @@ Elsa Green,+15558880193,ELSA10,10`;
     parseCSV(rawCSV);
   };
 
+  const downloadSampleCSV = () => {
+    if (!activeTemplate) {
+      setMsg({ status: 'error', text: "Select a WhatsApp Template first before downloading the sample CSV." });
+      return;
+    }
+
+    const headers = ["phone", "name"];
+    activeTemplateVars.forEach(v => {
+      headers.push(`Var_${v.replace(/[{}]/g, '')}`); 
+    });
+    
+    const row = ["+15551234567", "John Doe"];
+    activeTemplateVars.forEach(v => {
+      row.push(`Value_${v.replace(/[{}]/g, '')}`);
+    });
+    
+    const csvContent = headers.join(",") + "\n" + row.join(",");
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    
+    const hour = new Date().getHours().toString().padStart(2, '0') + "00";
+    const templateName = activeTemplate.name || activeTemplate.templateName || 'sample';
+    link.setAttribute("download", `${templateName}_${hour}.csv`);
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const handleMapValueChange = (variable: string, colValue: string) => {
     setVarMappings(prev => ({
       ...prev,
@@ -267,7 +298,7 @@ Elsa Green,+15558880193,ELSA10,10`;
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-650">Trigger WhatsApp Template</label>
+              <label className="text-xs font-bold text-slate-650">Trigger WhatsApp Template ({templates?.length || 0} found)</label>
               <select
                 value={selectedTplId}
                 onChange={(e) => {
@@ -277,9 +308,9 @@ Elsa Green,+15558880193,ELSA10,10`;
                 className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-amber-500 bg-white font-semibold text-slate-800"
               >
                 <option value="">-- Choose Template --</option>
-                {templates.map(t => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} ({t.status === 'APPROVED' ? 'Approved' : 'Pending'})
+                {Array.isArray(templates) && templates.map((t: any, i: number) => (
+                  <option key={`tpl-${t.id || t._id || i}`} value={t.id || t._id || `unknown-${i}`}>
+                    {t.name || t.templateName || "Unnamed Template"} ({t.status || 'Unknown'})
                   </option>
                 ))}
               </select>
@@ -293,13 +324,22 @@ Elsa Green,+15558880193,ELSA10,10`;
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-650">Upload Campaign CSV Recipients</label>
               {selectedTplId && (
-                <button
-                  type="button"
-                  onClick={loadMockCSVData}
-                  className="text-[10px] text-amber-700 font-bold hover:underline"
-                >
-                  Load sample VIP csv
-                </button>
+                <div className="flex space-x-3">
+                  <button
+                    type="button"
+                    onClick={downloadSampleCSV}
+                    className="text-[10px] text-indigo-600 font-bold hover:underline"
+                  >
+                    Download Sample CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={loadMockCSVData}
+                    className="text-[10px] text-amber-700 font-bold hover:underline"
+                  >
+                    Load Mock Data
+                  </button>
+                </div>
               )}
             </div>
 

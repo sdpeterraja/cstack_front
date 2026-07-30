@@ -22,6 +22,9 @@ import {
   ArrowDownToLine
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Link, useNavigate } from "react-router-dom";
+import { api } from "@/lib/api";
+import { safeSetItem } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -483,7 +486,7 @@ export default function AIAssistant() {
     }
     const updated = [newDesign, ...current];
     setDesigns(updated);
-    localStorage.setItem("cached_canva_designs", JSON.stringify(updated));
+    safeSetItem("cached_canva_designs", JSON.stringify(updated));
   };
 
   const handleLaunchCanvaSDK = async () => {
@@ -543,7 +546,7 @@ export default function AIAssistant() {
   const handleDeleteDesign = (id: string) => {
     const updated = designs.filter(d => d.id !== id);
     setDesigns(updated);
-    localStorage.setItem("cached_canva_designs", JSON.stringify(updated));
+    safeSetItem("cached_canva_designs", JSON.stringify(updated));
     toast.success("Design removed from library");
   };
 
@@ -590,7 +593,7 @@ export default function AIAssistant() {
               return d;
             });
             setDesigns(updatedDesigns);
-            localStorage.setItem("cached_canva_designs", JSON.stringify(updatedDesigns));
+            safeSetItem("cached_canva_designs", JSON.stringify(updatedDesigns));
             toast.success("Design updated and saved successfully!");
           }
         }

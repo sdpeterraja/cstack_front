@@ -1,12 +1,14 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { 
   LineChart, 
   Layers, 
   UploadCloud, 
   Settings, 
   Smartphone,
-  Loader2
+  Loader2,
+  ArrowLeft
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -16,7 +18,11 @@ import WhatsAppDashboard from "./whatsapp/WhatsAppDashboard";
 import WhatsAppTemplateBuilder from "./whatsapp/WhatsAppTemplateBuilder";
 import WhatsAppCampaignScheduler from "./whatsapp/WhatsAppCampaignScheduler";
 
-export default function WhatsAppManager() {
+interface WhatsAppManagerProps {
+  onBack?: () => void;
+}
+
+export default function WhatsAppManager({ onBack }: WhatsAppManagerProps = {}) {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'templates' | 'scheduler'>("dashboard");
   
   // App states
@@ -44,9 +50,24 @@ export default function WhatsAppManager() {
       ]);
 
       if (resConfig) setConfig(resConfig);
-      if (resTpl) setTemplates(resTpl);
-      if (resCamp) setCampaigns(resCamp);
-      if (resLogs) setWebhookLogs(resLogs);
+      
+      if (Array.isArray(resTpl)) {
+        setTemplates(resTpl);
+      } else if (resTpl && resTpl.data && Array.isArray(resTpl.data)) {
+        setTemplates(resTpl.data);
+      }
+
+      if (Array.isArray(resCamp)) {
+        setCampaigns(resCamp);
+      } else if (resCamp && resCamp.data && Array.isArray(resCamp.data)) {
+        setCampaigns(resCamp.data);
+      }
+
+      if (Array.isArray(resLogs)) {
+        setWebhookLogs(resLogs);
+      } else if (resLogs && resLogs.data && Array.isArray(resLogs.data)) {
+        setWebhookLogs(resLogs.data);
+      }
     } catch (err) {
       console.error("Failed to query WhatsApp database endpoints:", err);
     } finally {
@@ -150,14 +171,21 @@ export default function WhatsAppManager() {
     <div className="space-y-6 animate-fade-in max-w-7xl mx-auto" id="wa-campaign-app-shell">
       {/* Header (Branded for shopify-sender-pro aesthetics) */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/50 pb-5">
-        <div className="text-left">
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2">
-            <Smartphone className="h-8 w-8 text-amber-600" />
-            <span>WhatsApp Marketing Workspace</span>
-          </h1>
-          <p className="text-slate-500 mt-1 font-medium">
-            Broadcast messages and audit delivery tracking parameters using WhatsApp Cloud API.
-          </p>
+        <div className="text-left flex items-center gap-4">
+          {onBack && (
+            <Button variant="ghost" size="icon" onClick={onBack} className="rounded-full hover:bg-slate-100">
+              <ArrowLeft className="h-5 w-5 text-slate-600" />
+            </Button>
+          )}
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2">
+              <Smartphone className="h-8 w-8 text-amber-600" />
+              <span>WhatsApp Marketing Workspace</span>
+            </h1>
+            <p className="text-slate-500 mt-1 font-medium">
+              Broadcast messages and audit delivery tracking parameters using WhatsApp Cloud API.
+            </p>
+          </div>
         </div>
 
         {/* Status indicator block */}

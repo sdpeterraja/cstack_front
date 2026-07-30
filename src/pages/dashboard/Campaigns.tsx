@@ -37,6 +37,8 @@ import {
   Eye,
   Copy,
   Search,
+  ArrowLeft,
+  Smartphone
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -44,7 +46,9 @@ import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
+import { safeSetItem } from "@/lib/utils";
 import * as Papa from 'papaparse';
+import WhatsAppCampaignScheduler from "./whatsapp/WhatsAppCampaignScheduler";
 
 interface Template {
   id: string;
@@ -100,7 +104,7 @@ const generateSampleCSV = (placeholders: string[]) => {
   return Papa.unparse({ fields: headers, data: [sampleRow] });
 };
 
-export default function Campaigns() {
+export function EmailCampaignManager({ onBack }: { onBack?: () => void }) {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isRecipientsOpen, setIsRecipientsOpen] = useState(false);
@@ -257,7 +261,7 @@ export default function Campaigns() {
         }
         
         setTemplates(templateList);
-        localStorage.setItem('templates', JSON.stringify(templateList));
+        safeSetItem('templates', JSON.stringify(templateList));
       } else {
         const savedTemplates = localStorage.getItem('templates');
         if (savedTemplates) {
@@ -333,7 +337,17 @@ export default function Campaigns() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'sample_recipients.csv';
+    
+    let filename = 'sample_recipients.csv';
+    if (selectedTemplateDetails?.name) {
+      const templateName = selectedTemplateDetails.name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+      const now = new Date();
+      const dateStr = now.toISOString().split('T')[0];
+      const hourStr = now.getHours().toString().padStart(2, '0');
+      filename = `${templateName}_${dateStr}_${hourStr}.csv`;
+    }
+    
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -440,7 +454,7 @@ export default function Campaigns() {
         const campaign = response.data;
         const updatedCampaigns = [campaign, ...campaigns];
         setCampaigns(updatedCampaigns);
-        localStorage.setItem('cached_campaigns', JSON.stringify(updatedCampaigns));
+        safeSetItem('cached_campaigns', JSON.stringify(updatedCampaigns));
         
         toast.success(`Campaign created with ${personalizedEmails.length} recipients`);
         setIsOpen(false);
@@ -482,7 +496,7 @@ export default function Campaigns() {
             : c
         );
         setCampaigns(updatedCampaigns);
-        localStorage.setItem('cached_campaigns', JSON.stringify(updatedCampaigns));
+        safeSetItem('cached_campaigns', JSON.stringify(updatedCampaigns));
         toast.success("Campaign sent successfully!");
       } else {
         toast.error(response.message || "Failed to send campaign");
@@ -540,11 +554,18 @@ export default function Campaigns() {
   if (!brevoConnected) {
     return (
       <div className="space-y-6 animate-fade-in">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Campaigns</h1>
-          <p className="text-muted-foreground">
-            Create and send email campaigns to your customers
-          </p>
+        <div className="flex items-center gap-4">
+          {onBack && (
+            <Button variant="ghost" size="icon" onClick={onBack} className="rounded-full hover:bg-slate-100">
+              <ArrowLeft className="h-5 w-5 text-slate-600" />
+            </Button>
+          )}
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Campaigns</h1>
+            <p className="text-muted-foreground">
+              Create and send email campaigns to your customers
+            </p>
+          </div>
         </div>
         <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-16 text-center">
           <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-warning/10">
@@ -568,11 +589,18 @@ export default function Campaigns() {
   if (templates.length === 0) {
     return (
       <div className="space-y-6 animate-fade-in">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Campaigns</h1>
-          <p className="text-muted-foreground">
-            Create and send email campaigns to your customers
-          </p>
+        <div className="flex items-center gap-4">
+          {onBack && (
+            <Button variant="ghost" size="icon" onClick={onBack} className="rounded-full hover:bg-slate-100">
+              <ArrowLeft className="h-5 w-5 text-slate-600" />
+            </Button>
+          )}
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Campaigns</h1>
+            <p className="text-muted-foreground">
+              Create and send email campaigns to your customers
+            </p>
+          </div>
         </div>
         <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-16 text-center">
           <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-accent/10">
@@ -597,11 +625,18 @@ export default function Campaigns() {
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Campaigns</h1>
-          <p className="text-muted-foreground">
-            Create and send personalized email campaigns to your audience
-          </p>
+        <div className="flex items-center gap-4">
+          {onBack && (
+            <Button variant="ghost" size="icon" onClick={onBack} className="rounded-full hover:bg-slate-100">
+              <ArrowLeft className="h-5 w-5 text-slate-600" />
+            </Button>
+          )}
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Campaigns</h1>
+            <p className="text-muted-foreground">
+              Create and send personalized email campaigns to your audience
+            </p>
+          </div>
         </div>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
@@ -661,8 +696,8 @@ export default function Campaigns() {
                     </SelectTrigger>
                     <SelectContent>
                       {templates.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>
-                          {t.name}
+                        <SelectItem key={t.id || t._id} value={t.id || t._id}>
+                          {t.name ? String(t.name) : "Unnamed Template"}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1092,6 +1127,145 @@ export default function Campaigns() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+export default function Campaigns() {
+  const [activeView, setActiveView] = useState<'hub' | 'email' | 'whatsapp'>('hub');
+
+  const [waCampaigns, setWaCampaigns] = useState<any[]>([]);
+  const [waTemplates, setWaTemplates] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (activeView === 'whatsapp') {
+      Promise.all([
+        api.getWhatsAppCampaigns(),
+        api.getWhatsAppTemplates()
+      ]).then(([campsRes, tplsRes]) => {
+        if (campsRes && Array.isArray(campsRes)) {
+          setWaCampaigns(campsRes);
+        }
+        if (Array.isArray(tplsRes)) {
+          setWaTemplates(tplsRes);
+        } else if (tplsRes && tplsRes.success && tplsRes.data) {
+          setWaTemplates(tplsRes.data);
+        }
+      }).catch(err => {
+        console.warn("Failed to fetch WhatsApp data for Campaigns Hub", err);
+      });
+    }
+  }, [activeView]);
+
+  const handleCreateWaCampaign = async (camp: any) => {
+    try {
+      const newCamp = await api.createWhatsAppCampaign(camp);
+      setWaCampaigns(prev => [newCamp, ...prev]);
+      toast.success("Campaign scheduled successfully");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to schedule campaign");
+      throw err;
+    }
+  };
+
+  const handleDeleteWaCampaign = async (id: string) => {
+    try {
+      const response = await api.deleteWhatsAppCampaign(id);
+      if (response && response.success) {
+        setWaCampaigns(prev => prev.filter(c => c.id !== id));
+        toast.success("Campaign removed");
+      }
+    } catch (err: any) {
+      toast.error("Failed to delete campaign");
+    }
+  };
+
+  const handleToggleWaCampaign = async (id: string, status: 'RUNNING' | 'PAUSED') => {
+    try {
+      const updatedCamp = await api.toggleWhatsAppCampaign(id, status);
+      setWaCampaigns(prev => prev.map(c => c.id === id ? updatedCamp : c));
+      toast.success(`Campaign ${status === 'RUNNING' ? 'resumed' : 'paused'}`);
+    } catch (err: any) {
+      toast.error("Failed to toggle campaign status");
+    }
+  };
+
+  if (activeView === 'email') {
+    return <EmailCampaignManager onBack={() => setActiveView('hub')} />;
+  }
+
+  if (activeView === 'whatsapp') {
+    return (
+      <div className="space-y-6 animate-fade-in py-6">
+        <div className="flex flex-col md:flex-row md:items-center gap-4 border-b border-slate-200/50 pb-5 max-w-7xl mx-auto">
+          <Button variant="ghost" size="icon" onClick={() => setActiveView('hub')} className="rounded-full hover:bg-slate-100 flex-shrink-0">
+            <ArrowLeft className="h-5 w-5 text-slate-600" />
+          </Button>
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2">
+              <Smartphone className="h-8 w-8 text-emerald-600" />
+              <span>WhatsApp Campaigns</span>
+            </h1>
+            <p className="text-slate-500 mt-1 font-medium">
+              Schedule and manage WhatsApp broadcasts.
+            </p>
+          </div>
+        </div>
+        <div className="max-w-7xl mx-auto">
+          <WhatsAppCampaignScheduler 
+            campaigns={waCampaigns}
+            templates={waTemplates}
+            onCreateCampaign={handleCreateWaCampaign}
+            onDeleteCampaign={handleDeleteWaCampaign}
+            onToggleCampaign={handleToggleWaCampaign}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-in max-w-5xl mx-auto py-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Marketing Campaigns</h1>
+        <p className="text-muted-foreground mt-1">Select a channel to manage your broadcast campaigns and templates.</p>
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+        {/* Email Card */}
+        <div 
+          onClick={() => setActiveView('email')}
+          className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer group hover:border-indigo-300"
+        >
+          <div className="h-14 w-14 bg-indigo-50 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <Mail className="h-7 w-7 text-indigo-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">Email Campaigns</h2>
+          <p className="text-slate-500 mb-6 line-clamp-2">
+            Design beautiful HTML emails, attach templates, and broadcast to your customer segments.
+          </p>
+          <div className="flex items-center text-sm font-semibold text-indigo-600">
+            Open Email Manager <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+          </div>
+        </div>
+
+        {/* WhatsApp Card */}
+        <div 
+          onClick={() => setActiveView('whatsapp')}
+          className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer group hover:border-emerald-300"
+        >
+          <div className="h-14 w-14 bg-emerald-50 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <Smartphone className="h-7 w-7 text-emerald-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">WhatsApp Broadcasts</h2>
+          <p className="text-slate-500 mb-6 line-clamp-2">
+            Reach customers directly where they chat. Schedule bulk WhatsApp campaigns and track delivery.
+          </p>
+          <div className="flex items-center text-sm font-semibold text-emerald-600">
+            Open WhatsApp Manager <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

@@ -17,6 +17,7 @@ export interface WhatsAppTemplate {
   bodyText: string;
   footerText?: string;
   buttons: TemplateButton[];
+  examples?: string[][];
   status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'DRAFT';
   createdAt: string;
 }
