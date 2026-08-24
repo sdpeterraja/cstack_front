@@ -108,6 +108,14 @@ export function DashboardSidebar({ onCollapseChange }: DashboardSidebarProps) {
   const location = useLocation();
   const { logout, user } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
+  
+  const isAdmin = user?.role === 'admin' || user?.role === 'owner';
+  const filteredNavItems = navItems.filter(item => {
+    if (item.label === "Users & Roles") {
+      return isAdmin;
+    }
+    return true;
+  });
 
   // Sync state with parent and fire custom event for layout
   useEffect(() => {
@@ -133,7 +141,7 @@ export function DashboardSidebar({ onCollapseChange }: DashboardSidebarProps) {
           {!collapsed && (
             <Link to="/dashboard" className="flex items-center">
               {user?.organizationLogo ? (
-                <img src={user.organizationLogo} alt="Organization Logo" className="h-8 max-w-[180px] object-contain rounded-md" />
+                <img src={user.organizationLogo} alt="Organization Logo" className="h-11 max-w-[220px] object-contain bg-white p-1.5 rounded-md shadow-sm" />
               ) : (
                 <CatalogStackLogo showText={true} variant="amber" textSizeClass="text-base font-black tracking-tight" />
               )}
@@ -142,7 +150,7 @@ export function DashboardSidebar({ onCollapseChange }: DashboardSidebarProps) {
           {collapsed && (
             <Link to="/dashboard" className="mx-auto flex items-center justify-center">
               {user?.organizationLogo ? (
-                <img src={user.organizationLogo} alt="Logo" className="h-9 w-9 object-cover rounded-md" />
+                <img src={user.organizationLogo} alt="Logo" className="h-10 w-10 object-contain bg-white p-1 rounded-md shadow-sm" />
               ) : (
                 <CatalogStackLogo showText={false} variant="amber" iconClassName="h-9 w-9" />
               )}
@@ -185,7 +193,7 @@ export function DashboardSidebar({ onCollapseChange }: DashboardSidebarProps) {
  
         {/* Navigation Items */}
         <nav className="flex-1 space-y-1.5 px-3 py-2">
-          {navItems.map((item) => {
+          {filteredNavItems.map((item) => {
             const isActive =
               location.pathname === item.href ||
               (item.href !== "/dashboard" && location.pathname.startsWith(item.href));

@@ -117,7 +117,7 @@ class ApiService {
     });
   }
 
-  async inviteOrganizationUser(data: { name: string; email: string; role: string }) {
+  async inviteOrganizationUser(data: { name: string; email: string; password?: string; role: string }) {
     return this.request<{ success: boolean; data: any }>('/api/users/organization/users/invite', {
       method: 'POST',
       body: data,

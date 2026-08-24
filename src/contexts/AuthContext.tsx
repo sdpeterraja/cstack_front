@@ -32,7 +32,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (storedToken && storedUser) {
       try {
         setToken(storedToken);
-        setUser(JSON.parse(storedUser));
+        const parsedUser = JSON.parse(storedUser);
+        setUser(parsedUser);
+        
+        // Asynchronously fetch latest profile
+        api.getProfile().then(res => {
+          if (res.success && res.data?.user) {
+            setUser(prev => {
+              if (!prev) return prev;
+              const updated = { ...prev, ...res.data.user };
+              try {
+                localStorage.setItem('auth_user', JSON.stringify(updated));
+              } catch (e) {
+                console.error("Failed to update localStorage with profile", e);
+              }
+              return updated;
+            });
+          }
+        }).catch(err => console.error("Failed to sync profile on mount", err));
+        
       } catch {
         localStorage.removeItem('auth_token');
         localStorage.removeItem('auth_user');
@@ -173,7 +191,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(prev => {
       if (!prev) return prev;
       const updated = { ...prev, ...userData };
-      localStorage.setItem('auth_user', JSON.stringify(updated));
+      try {
+        localStorage.setItem('auth_user', JSON.stringify(updated));
+      } catch (err) {
+        console.error("Failed to save user to localStorage:", err);
+      }
       return updated;
     });
   }, []);

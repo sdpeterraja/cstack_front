@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,6 +36,8 @@ export default function UsersRoles() {
   const [newRole, setNewRole] = useState("editor");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const isAdmin = user?.role === 'admin' || user?.role === 'owner';
 
   useEffect(() => {
     fetchUsers();
@@ -126,6 +129,10 @@ export default function UsersRoles() {
     };
     reader.readAsDataURL(file);
   };
+
+  if (user && !isAdmin) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return (
     <div className="space-y-6 animate-fade-in max-w-5xl mx-auto">
