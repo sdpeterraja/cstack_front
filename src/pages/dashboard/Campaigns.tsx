@@ -38,7 +38,8 @@ import {
   Copy,
   Search,
   ArrowLeft,
-  Smartphone
+  Smartphone,
+  Trash2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -110,6 +111,8 @@ export function EmailCampaignManager({ onBack }: { onBack?: () => void }) {
   const [isRecipientsOpen, setIsRecipientsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [selectedCampaigns, setSelectedCampaigns] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [brevoConnected, setBrevoConnected] = useState(false);
   const [selectedTemplateDetails, setSelectedTemplateDetails] = useState<Template | null>(null);
@@ -198,6 +201,43 @@ export function EmailCampaignManager({ onBack }: { onBack?: () => void }) {
     
     verifyConnection();
   };
+
+  const handleToggleSelect = (id: string) => {
+    setSelectedCampaigns(prev => 
+      prev.includes(id) ? prev.filter(cId => cId !== id) : [...prev, id]
+    );
+  };
+
+  const handleToggleSelectAll = () => {
+    if (selectedCampaigns.length === campaigns.length) {
+      setSelectedCampaigns([]);
+    } else {
+      setSelectedCampaigns(campaigns.map(c => c._id || c.id!));
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedCampaigns.length === 0) return;
+    
+    if (confirm(`Are you sure you want to delete ${selectedCampaigns.length} campaigns?`)) {
+      setIsDeleting(true);
+      try {
+        const res = await api.bulkDeleteCampaigns(selectedCampaigns);
+        if (res.success) {
+          toast.success(res.message || "Campaigns deleted successfully");
+          setSelectedCampaigns([]);
+          fetchCampaigns();
+        } else {
+          toast.error(res.message || "Failed to delete campaigns");
+        }
+      } catch (err: any) {
+        toast.error(err.message || "An error occurred");
+      } finally {
+        setIsDeleting(false);
+      }
+    }
+  };
+
 
   const fetchCampaigns = async () => {
     try {
@@ -1020,6 +1060,33 @@ export function EmailCampaignManager({ onBack }: { onBack?: () => void }) {
         )
       ) : (
         <div className="space-y-4">
+          {/* Select All & Bulk Actions */}
+          <div className="flex items-center justify-between bg-card p-4 rounded-xl border border-border shadow-sm mb-4">
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-border"
+                checked={campaigns.length > 0 && selectedCampaigns.length === campaigns.length}
+                onChange={handleToggleSelectAll}
+              />
+              <span className="text-sm font-medium">Select All</span>
+            </div>
+            {selectedCampaigns.length > 0 && (
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-muted-foreground">{selectedCampaigns.length} selected</span>
+                <Button 
+                  variant="destructive" 
+                  size="sm"
+                  onClick={handleBulkDelete}
+                  disabled={isDeleting}
+                >
+                  {isDeleting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Trash2 className="h-4 w-4 mr-2" />}
+                  Delete Selected
+                </Button>
+              </div>
+            )}
+          </div>
+
           {campaigns.map((campaign) => {
             // Calculate recipient count safely
             const recipientCount = campaign.recipientCount || 
@@ -1033,6 +1100,12 @@ export function EmailCampaignManager({ onBack }: { onBack?: () => void }) {
                 className="flex items-center justify-between rounded-xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:shadow-elevated"
               >
                 <div className="flex items-center gap-4">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-border"
+                    checked={selectedCampaigns.includes(campaign._id || campaign.id!)}
+                    onChange={() => handleToggleSelect(campaign._id || campaign.id!)}
+                  />
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
                     <Send className="h-6 w-6 text-primary" />
                   </div>

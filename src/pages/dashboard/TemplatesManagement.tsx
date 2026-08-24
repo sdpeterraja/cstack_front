@@ -106,6 +106,8 @@ export default function TemplatesManagement() {
   const [templateToDelete, setTemplateToDelete] = useState<BrevoTemplate | CampaignTemplate | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [selectedTemplates, setSelectedTemplates] = useState<number[]>([]);
+  const [isDeleting, setIsDeleting] = useState(false);
   
   const [formData, setFormData] = useState({
     templateName: "",
@@ -123,6 +125,7 @@ export default function TemplatesManagement() {
   const fetchTemplates = async () => {
     try {
       setLoading(true);
+      setSelectedTemplates([]);
       if (activeTab === "smtp") {
         const response = await api.getBrevoSmtpTemplates();
         if (response.success) {
@@ -139,6 +142,43 @@ export default function TemplatesManagement() {
       toast.error("Failed to load templates");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggleSelect = (id: number) => {
+    setSelectedTemplates(prev => 
+      prev.includes(id) ? prev.filter(tId => tId !== id) : [...prev, id]
+    );
+  };
+
+  const handleToggleSelectAll = () => {
+    if (selectedTemplates.length === filteredTemplates.length && filteredTemplates.length > 0) {
+      setSelectedTemplates([]);
+    } else {
+      setSelectedTemplates(filteredTemplates.map(t => t.id));
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedTemplates.length === 0) return;
+    
+    if (confirm(`Are you sure you want to delete ${selectedTemplates.length} templates?`)) {
+      setIsDeleting(true);
+      try {
+        if (activeTab === "smtp") {
+          await Promise.all(selectedTemplates.map(id => api.deleteBrevoSmtpTemplate(id)));
+        } else {
+          await Promise.all(selectedTemplates.map(id => api.deleteBrevoCampaignTemplate(id)));
+        }
+        toast.success("Templates deleted successfully");
+        setSelectedTemplates([]);
+        fetchTemplates();
+      } catch (error) {
+        console.error("Bulk delete templates error:", error);
+        toast.error("Failed to delete some templates");
+      } finally {
+        setIsDeleting(false);
+      }
     }
   };
 
@@ -480,6 +520,33 @@ export default function TemplatesManagement() {
             </Button>
           </div>
 
+          {/* Select All & Bulk Actions */}
+          <div className="flex items-center justify-between bg-card p-4 rounded-xl border border-border shadow-sm mb-4">
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-border"
+                checked={filteredTemplates.length > 0 && selectedTemplates.length === filteredTemplates.length}
+                onChange={handleToggleSelectAll}
+              />
+              <span className="text-sm font-medium">Select All</span>
+            </div>
+            {selectedTemplates.length > 0 && (
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-muted-foreground">{selectedTemplates.length} selected</span>
+                <Button 
+                  variant="destructive" 
+                  size="sm"
+                  onClick={handleBulkDelete}
+                  disabled={isDeleting}
+                >
+                  {isDeleting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Trash2 className="h-4 w-4 mr-2" />}
+                  Delete Selected
+                </Button>
+              </div>
+            )}
+          </div>
+
           {/* Templates Display */}
           {filteredTemplates.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-card p-16 text-center">
@@ -496,15 +563,23 @@ export default function TemplatesManagement() {
               {filteredTemplates.map((template) => (
                 <Card key={template.id} className="hover:shadow-lg transition-all">
                   <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <CardTitle className="text-base line-clamp-1">{template.name}</CardTitle>
-                        <CardDescription className="text-xs mt-1 line-clamp-1">
-                          {template.subject}
-                        </CardDescription>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-3 flex-1">
+                        <input
+                          type="checkbox"
+                          className="mt-1 h-4 w-4 rounded border-border flex-shrink-0"
+                          checked={selectedTemplates.includes(template.id)}
+                          onChange={() => handleToggleSelect(template.id)}
+                        />
+                        <div className="flex-1">
+                          <CardTitle className="text-base line-clamp-1">{template.name}</CardTitle>
+                          <CardDescription className="text-xs mt-1 line-clamp-1">
+                            {template.subject}
+                          </CardDescription>
+                        </div>
                       </div>
                       {(template as BrevoTemplate).isActive !== undefined && (
-                        <Badge variant={template.isActive ? "default" : "secondary"}>
+                        <Badge variant={template.isActive ? "default" : "secondary"} className="flex-shrink-0">
                           {template.isActive ? "Active" : "Inactive"}
                         </Badge>
                       )}
@@ -547,6 +622,7 @@ export default function TemplatesManagement() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-[40px]"></TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead>Subject</TableHead>
                     <TableHead>Status</TableHead>
@@ -557,6 +633,14 @@ export default function TemplatesManagement() {
                 <TableBody>
                   {filteredTemplates.map((template) => (
                     <TableRow key={template.id}>
+                      <TableCell>
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 rounded border-border"
+                          checked={selectedTemplates.includes(template.id)}
+                          onChange={() => handleToggleSelect(template.id)}
+                        />
+                      </TableCell>
                       <TableCell className="font-medium">{template.name}</TableCell>
                       <TableCell className="max-w-md truncate">{template.subject}</TableCell>
                       <TableCell>

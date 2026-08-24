@@ -373,6 +373,20 @@ async getOverallStats() {
     return response;
   }
 
+  async bulkDeleteCampaigns(ids: string[]) {
+    const response = await this.request<{ success: boolean; data: any }>('/api/campaigns/bulk-delete', {
+      method: 'POST',
+      body: { ids },
+      requiresAuth: true,
+    });
+    
+    if (response.success) {
+      localStorage.removeItem('cached_campaigns');
+    }
+    
+    return response;
+  }
+
 
 
   async duplicateCampaign(id: string) {
