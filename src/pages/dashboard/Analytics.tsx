@@ -560,19 +560,39 @@ export default function Analytics() {
       {/* Export Button */}
       <div className="flex justify-end">
         <Button variant="outline" onClick={() => {
-          const data = {
-            campaign: campaign,
-            analytics: stats,
-            exportedAt: new Date().toISOString()
-          };
-          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          const csvHeaders = [
+            'Campaign Name', 'Subject', 'Status', 'Sent Date', 'Exported At',
+            'Total Recipients', 'Sent Count', 'Delivered Count', 'Open Count', 
+            'Unique Opens', 'Click Count', 'Unique Clicks', 'Bounce Count', 'Complaint Count'
+          ].join(',');
+          
+          const csvValues = [
+            `"${campaign?.name || ''}"`,
+            `"${campaign?.subject || ''}"`,
+            `"${campaign?.status || ''}"`,
+            `"${stats?.sentAt || ''}"`,
+            `"${new Date().toISOString()}"`,
+            stats?.recipientCount || 0,
+            stats?.statistics.sentCount || 0,
+            stats?.statistics.deliveredCount || 0,
+            stats?.statistics.openCount || 0,
+            stats?.statistics.uniqueOpens || 0,
+            stats?.statistics.clickCount || 0,
+            stats?.statistics.uniqueClicks || 0,
+            stats?.statistics.bounceCount || 0,
+            stats?.statistics.complaintCount || 0
+          ].join(',');
+          
+          const csvContent = `${csvHeaders}\n${csvValues}`;
+          
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `campaign_analytics_${id}.json`;
+          a.download = `campaign_analytics_${id}.csv`;
           a.click();
           URL.revokeObjectURL(url);
-          toast.success("Analytics exported successfully");
+          toast.success("Analytics exported successfully as CSV");
         }}>
           <Download className="h-4 w-4 mr-2" />
           Export Analytics
