@@ -560,13 +560,16 @@ export default function Analytics() {
       {/* Export Button */}
       <div className="flex justify-end">
         <Button variant="outline" onClick={() => {
-          const csvHeaders = [
+          let csvContent = "";
+          
+          // Section 1: Summary
+          const summaryHeaders = [
             'Campaign Name', 'Subject', 'Status', 'Sent Date', 'Exported At',
             'Total Recipients', 'Sent Count', 'Delivered Count', 'Open Count', 
             'Unique Opens', 'Click Count', 'Unique Clicks', 'Bounce Count', 'Complaint Count'
           ].join(',');
           
-          const csvValues = [
+          const summaryValues = [
             `"${campaign?.name || ''}"`,
             `"${campaign?.subject || ''}"`,
             `"${campaign?.status || ''}"`,
@@ -583,7 +586,29 @@ export default function Analytics() {
             stats?.statistics.complaintCount || 0
           ].join(',');
           
-          const csvContent = `${csvHeaders}\n${csvValues}`;
+          csvContent += "CAMPAIGN SUMMARY\n";
+          csvContent += `${summaryHeaders}\n${summaryValues}\n\n`;
+          
+          // Section 2: Recipients
+          // @ts-ignore - recipients might not be strictly typed in Campaign interface
+          const recipients = campaign?.recipients || [];
+          
+          if (recipients.length > 0) {
+            csvContent += "INDIVIDUAL RECIPIENT REPORT\n";
+            const recipientHeaders = ['Email', 'Name', 'Status', 'Sent At', 'Error Message'].join(',');
+            csvContent += `${recipientHeaders}\n`;
+            
+            recipients.forEach((r: any) => {
+              const row = [
+                `"${r.email || ''}"`,
+                `"${r.name || ''}"`,
+                `"${r.status || ''}"`,
+                `"${r.sentAt || ''}"`,
+                `"${r.errorMessage || ''}"`
+              ].join(',');
+              csvContent += `${row}\n`;
+            });
+          }
           
           const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
           const url = URL.createObjectURL(blob);
