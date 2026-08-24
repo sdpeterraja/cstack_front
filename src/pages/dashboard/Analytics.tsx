@@ -614,7 +614,9 @@ export default function Analytics() {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `campaign_analytics_${id}.csv`;
+          const safeName = (campaign?.name || 'campaign_analytics').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+          const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+          a.download = `${safeName}_${timestamp}.csv`;
           a.click();
           URL.revokeObjectURL(url);
           toast.success("Analytics exported successfully as CSV");
