@@ -344,6 +344,7 @@ const FreightScheduleEditor = forwardRef<FreightEditorRef, FreightScheduleEditor
         <td align="center" valign="top" width="800">
         <![endif]-->
         <!-- Main Container -->
+        <a href="https://aerobayfreight.com/" target="_blank" style="text-decoration: none; color: inherit; display: block; cursor: pointer;">
         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 800px; background-color: #ffffff; margin: 0 auto; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
 
           <!-- ============================================================ -->
@@ -487,6 +488,7 @@ const FreightScheduleEditor = forwardRef<FreightEditorRef, FreightScheduleEditor
           </tr>
 
         </table>
+        </a>
         <!--[if mso]>
         </td>
         </tr>
