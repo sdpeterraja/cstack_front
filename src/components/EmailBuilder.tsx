@@ -67,10 +67,14 @@ function buildHeaderHtml(): string {
   return `<table width="100%" cellpadding="0" cellspacing="0" border="0">
   <tr>
     <td width="30%" align="left" valign="middle">
-      <img src="${COMPANY_INFO.containersImageUrl}" alt="Containers" style="max-width: 100%; height: auto; border-radius: 4px;" />
+      <a href="https://aerobayfreight.com/" target="_blank">
+        <img src="${COMPANY_INFO.containersImageUrl}" alt="Containers" style="max-width: 100%; height: auto; border-radius: 4px; border: none;" />
+      </a>
     </td>
     <td width="40%" align="center" valign="middle">
-      <img src="${COMPANY_INFO.logoUrl}" alt="${COMPANY_INFO.name} Logo" style="max-width: 100%; height: auto;" />
+      <a href="https://aerobayfreight.com/" target="_blank">
+        <img src="${COMPANY_INFO.logoUrl}" alt="${COMPANY_INFO.name} Logo" style="max-width: 100%; height: auto; border: none;" />
+      </a>
     </td>
     <td width="30%" align="right" valign="middle" style="font-family: Arial, sans-serif; font-size: 12px; color: #000; line-height: 1.4;">
       <strong>For more info pls reach us:</strong><br/>
