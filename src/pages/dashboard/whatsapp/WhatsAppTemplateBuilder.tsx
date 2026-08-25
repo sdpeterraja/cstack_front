@@ -7,8 +7,11 @@ import {
   Layout, 
   FileText, 
   PhoneCall, 
-  ArrowUpRight 
+  ArrowUpRight,
+  Upload,
+  Loader2
 } from "lucide-react";
+import { api } from "../../../lib/api";
 
 interface TemplateBuilderProps {
   templates: WhatsAppTemplate[];
@@ -77,6 +80,8 @@ export default function WhatsAppTemplateBuilder(props: TemplateBuilderProps) {
   const [footerText, setFooterText] = useState("");
   const [buttons, setButtons] = useState<TemplateButton[]>([]);
   const [examples, setExamples] = useState<string[][]>([]);
+  const [sampleImageUrl, setSampleImageUrl] = useState("");
+  const [isUploadingSample, setIsUploadingSample] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<{ status: 'success' | 'error', text: string } | null>(null);
@@ -123,6 +128,44 @@ export default function WhatsAppTemplateBuilder(props: TemplateBuilderProps) {
     } else {
       setExamples([]);
     }
+    setSampleImageUrl("");
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setMsg({ status: 'error', text: 'Please upload an image file (JPG, PNG)' });
+      return;
+    }
+
+    setIsUploadingSample(true);
+    setMsg(null);
+
+    try {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onloadend = async () => {
+        const base64String = reader.result as string;
+        try {
+          const response = await api.uploadBase64Image(base64String);
+          if (response.success && response.imageUrl) {
+            setSampleImageUrl(response.imageUrl);
+            setMsg({ status: 'success', text: 'Sample image uploaded successfully!' });
+          } else {
+            throw new Error("Failed to upload image");
+          }
+        } catch (error: any) {
+          setMsg({ status: 'error', text: error.message || 'Error uploading image' });
+        } finally {
+          setIsUploadingSample(false);
+        }
+      };
+    } catch (error: any) {
+      setMsg({ status: 'error', text: 'Error reading file' });
+      setIsUploadingSample(false);
+    }
   };
 
   // Submit Template form
@@ -147,8 +190,9 @@ export default function WhatsAppTemplateBuilder(props: TemplateBuilderProps) {
         footerText: footerText.trim() || undefined,
         buttons,
         examples: examples.length > 0 ? examples : undefined,
+        sampleImageLink: sampleImageUrl || undefined,
         status: "APPROVED"
-      });
+      } as any);
 
       setMsg({ status: 'success', text: `Template "${cleanName}" successfully created and approved!` });
       setName("");
@@ -286,6 +330,39 @@ export default function WhatsAppTemplateBuilder(props: TemplateBuilderProps) {
                   maxLength={60}
                   className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-amber-500 text-slate-800 font-bold"
                 />
+              </div>
+            )}
+            
+            {headerType === "IMAGE" && (
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-655">Sample Image (Required by Meta)</label>
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    disabled={isUploadingSample}
+                    className="hidden"
+                    id="sample-image-upload"
+                  />
+                  <label
+                    htmlFor="sample-image-upload"
+                    className="flex-1 px-3.5 py-2 text-xs border border-slate-200 rounded-xl bg-white text-slate-600 hover:bg-slate-50 cursor-pointer flex items-center justify-center space-x-2 border-dashed transition"
+                  >
+                    {isUploadingSample ? (
+                      <><Loader2 className="h-4 w-4 animate-spin text-amber-500" /> <span>Uploading...</span></>
+                    ) : sampleImageUrl ? (
+                      <><span className="text-green-600 font-bold truncate">Image Ready</span></>
+                    ) : (
+                      <><Upload className="h-4 w-4 text-slate-400" /> <span>Upload Sample Image</span></>
+                    )}
+                  </label>
+                  {sampleImageUrl && !isUploadingSample && (
+                    <button type="button" onClick={() => setSampleImageUrl("")} className="p-2 bg-red-50 text-red-500 hover:bg-red-100 rounded-xl transition">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -448,6 +525,10 @@ export default function WhatsAppTemplateBuilder(props: TemplateBuilderProps) {
                     {headerType === "TEXT" ? (
                       <div className="text-xs font-black text-slate-900 tracking-tight leading-snug border-b border-slate-100 pb-1 flex items-center space-x-1">
                         <span>{headerText || "[TEXT HEADER PREVIEW]"}</span>
+                      </div>
+                    ) : headerType === "IMAGE" && sampleImageUrl ? (
+                      <div className="bg-slate-100 p-1 border border-slate-100 rounded flex items-center justify-center">
+                        <img src={sampleImageUrl} alt="Header Preview" className="max-w-full h-auto max-h-32 object-contain rounded" />
                       </div>
                     ) : (
                       <div className="bg-slate-100 p-4 border border-slate-100 text-center text-slate-500 rounded flex flex-col items-center justify-center space-y-1 font-semibold text-[11px]">
