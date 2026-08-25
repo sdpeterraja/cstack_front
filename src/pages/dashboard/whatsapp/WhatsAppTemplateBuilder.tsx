@@ -146,21 +146,40 @@ export default function WhatsAppTemplateBuilder(props: TemplateBuilderProps) {
     try {
       const reader = new FileReader();
       reader.readAsDataURL(file);
-      reader.onloadend = async () => {
-        const base64String = reader.result as string;
-        try {
-          const response = await api.uploadBase64Image(base64String);
-          if (response.success && response.imageUrl) {
-            setSampleImageUrl(response.imageUrl);
-            setMsg({ status: 'success', text: 'Sample image uploaded successfully!' });
-          } else {
-            throw new Error("Failed to upload image");
+      reader.onload = () => {
+        let base64String = reader.result as string;
+
+        // Force conversion to JPEG using Canvas to satisfy Meta API requirements
+        // Meta silently rejects WebP and other non-standard formats for header_url examples
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            // Fill with white background in case of transparency (PNG/WebP)
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0);
+            base64String = canvas.toDataURL('image/jpeg', 0.9);
           }
-        } catch (error: any) {
-          setMsg({ status: 'error', text: error.message || 'Error uploading image' });
-        } finally {
-          setIsUploadingSample(false);
-        }
+
+          try {
+            const response = await api.uploadBase64Image(base64String);
+            if (response.success && response.imageUrl) {
+              setSampleImageUrl(response.imageUrl);
+              setMsg({ status: 'success', text: 'Sample image uploaded successfully!' });
+            } else {
+              throw new Error("Failed to upload image");
+            }
+          } catch (error: any) {
+            setMsg({ status: 'error', text: error.message || 'Error uploading image' });
+          } finally {
+            setIsUploadingSample(false);
+          }
+        };
+        img.src = base64String;
       };
     } catch (error: any) {
       setMsg({ status: 'error', text: 'Error reading file' });
