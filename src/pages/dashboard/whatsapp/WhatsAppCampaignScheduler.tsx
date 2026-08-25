@@ -10,8 +10,10 @@ import {
   AlertCircle, 
   Pause, 
   Play, 
-  Clock 
+  Clock,
+  Image as ImageIcon
 } from "lucide-react";
+import { api } from "../../../lib/api";
 
 interface CampaignSchedulerProps {
   campaigns: Campaign[];
@@ -41,6 +43,8 @@ export default function WhatsAppCampaignScheduler(props: CampaignSchedulerProps)
   
   const [dragActive, setDragActive] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [headerMediaUrl, setHeaderMediaUrl] = useState("");
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [msg, setMsg] = useState<{ status: 'success' | 'error', text: string } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -111,6 +115,60 @@ export default function WhatsAppCampaignScheduler(props: CampaignSchedulerProps)
       setMsg(null);
     } catch (err) {
       setMsg({ status: 'error', text: "Parsing failed. Ensure your file is saved as a comma-separated CSV." });
+    }
+  };
+
+  const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setMsg({ status: 'error', text: 'Please upload an image file (JPG, PNG)' });
+      return;
+    }
+
+    setIsUploadingMedia(true);
+    setMsg(null);
+
+    try {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => {
+        let base64String = reader.result as string;
+
+        // Force conversion to JPEG using Canvas
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0);
+            base64String = canvas.toDataURL('image/jpeg', 0.9);
+          }
+
+          try {
+            const response = await api.uploadBase64Image(base64String);
+            if (response.success && response.imageUrl) {
+              setHeaderMediaUrl(response.imageUrl);
+              setMsg({ status: 'success', text: 'Campaign media uploaded successfully!' });
+            } else {
+              throw new Error("Failed to upload image");
+            }
+          } catch (error: any) {
+            setMsg({ status: 'error', text: error.message || 'Error uploading image' });
+          } finally {
+            setIsUploadingMedia(false);
+          }
+        };
+        img.src = base64String;
+      };
+    } catch (error: any) {
+      setMsg({ status: 'error', text: 'Error reading file' });
+      setIsUploadingMedia(false);
     }
   };
 
@@ -233,6 +291,11 @@ Elsa Green,+15558880193,ELSA10,10`;
           varsObj[variable] = row[mappedCol] || "";
         });
 
+        // Inject dynamic header media URL for the backend to use
+        if (headerMediaUrl) {
+          varsObj['header_media_url'] = headerMediaUrl;
+        }
+
         return {
           phone: row[phoneColumn] || "",
           name: row[recipientNameColumn] || "Valued Customer",
@@ -255,6 +318,7 @@ Elsa Green,+15558880193,ELSA10,10`;
       setCampName("");
       setSelectedTplId("");
       setScheduleTime("");
+      setHeaderMediaUrl("");
       clearCSV();
     } catch (err: any) {
       setMsg({ status: 'error', text: err.message || "Failed to schedule Campaign" });
@@ -262,6 +326,8 @@ Elsa Green,+15558880193,ELSA10,10`;
       setLoading(false);
     }
   };
+
+  const requiresMediaHeader = activeTemplate && ["IMAGE", "VIDEO", "DOCUMENT"].includes(activeTemplate.headerType);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" id="campaigns-workspace">
@@ -316,6 +382,44 @@ Elsa Green,+15558880193,ELSA10,10`;
               </select>
             </div>
           </div>
+
+          {/* Media Upload Area (if template requires media header) */}
+          {requiresMediaHeader && (
+            <div className="space-y-2 bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <label className="text-xs font-bold text-slate-700 flex items-center space-x-1">
+                <ImageIcon className="h-4 w-4 text-amber-600" />
+                <span>Template Header Image (Required)</span>
+              </label>
+              <div className="text-[10px] text-slate-500 mb-2">
+                The selected template requires an image header. Upload the image you want to send with this campaign.
+              </div>
+              
+              {headerMediaUrl ? (
+                <div className="relative inline-block border border-slate-200 rounded-xl overflow-hidden p-1 bg-white">
+                  <img src={headerMediaUrl} className="h-32 w-auto rounded-lg object-contain" alt="Campaign Header Media" />
+                  <button 
+                    type="button" 
+                    onClick={() => setHeaderMediaUrl("")} 
+                    className="absolute top-2 right-2 bg-white/90 text-red-500 rounded p-1.5 hover:bg-red-50 hover:text-red-600 transition shadow-sm"
+                    title="Remove Image"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center space-x-3">
+                  <input 
+                    type="file" 
+                    onChange={handleMediaUpload} 
+                    accept="image/png, image/jpeg, image/webp" 
+                    disabled={isUploadingMedia} 
+                    className="text-xs file:mr-4 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100" 
+                  />
+                  {isUploadingMedia && <span className="text-xs font-semibold text-amber-600 animate-pulse">Uploading...</span>}
+                </div>
+              )}
+            </div>
+          )}
 
           <hr className="border-slate-100" />
 
