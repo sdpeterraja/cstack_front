@@ -367,7 +367,9 @@ const FreightScheduleEditor = forwardRef<FreightEditorRef, FreightScheduleEditor
                       <tr>
                         <td width="30%" align="left" valign="middle">&nbsp;</td>
                         <td width="40%" align="center" valign="middle">
-                          <img src="${imgDataOverrides.logoImg}" alt="Logo" class="logo-img" width="180" style="width: 180px; max-width: 100%; height: auto; max-height: 140px; margin-bottom: 5px; display: inline-block;" />
+                          <a href="https://aerobayfreight.com/" target="_blank">
+                            <img src="${imgDataOverrides.logoImg}" alt="Logo" class="logo-img" width="180" style="width: 180px; max-width: 100%; height: auto; max-height: 140px; margin-bottom: 5px; display: inline-block; border: none;" />
+                          </a>
                         </td>
                         <td width="30%" align="right" valign="middle" style="font-size: 11px; line-height: 1.4;">
                           <div style="color: #002b5e; margin-bottom: 4px; font-weight: 700; font-size: 12px; background: rgba(255,255,255,0.85); display: inline-block; padding: 2px 8px; border-radius: 4px;">${texts.contactLabel}</div><br/>
