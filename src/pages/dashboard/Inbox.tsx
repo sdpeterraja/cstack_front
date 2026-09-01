@@ -61,7 +61,7 @@ export default function Inbox() {
   // Primary Navy: #002e6e
   // Secondary Rust: #a43f17
 
-  const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+  const API_BASE = "https://csbackend-kfav.onrender.com/api";
 
   // Fetch Team Members
   const { data: teamMembersResponse } = useQuery({
