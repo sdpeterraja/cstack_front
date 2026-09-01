@@ -39,7 +39,12 @@ const navItems = [
     label: "Campaigns",
     href: "/dashboard/campaigns",
   },
-
+  {
+    icon: MessageCircle,
+    label: "Inbox",
+    href: "/dashboard/inbox",
+    badge: "New",
+  },
   {
     icon: FileText,
     label: "Templates",

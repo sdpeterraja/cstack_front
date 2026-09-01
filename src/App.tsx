@@ -31,6 +31,7 @@ import UsersRoles from "./pages/dashboard/UsersRoles";
 import Billing from "./pages/dashboard/Billing";
 
 import AIAssistant from "./pages/dashboard/AIAssistant";
+import Inbox from "./pages/dashboard/Inbox";
 
 const queryClient = new QueryClient();
 
@@ -78,6 +79,7 @@ const App = () => (
               <Route path="billing" element={<Billing />} />
 
               <Route path="ai-assistant" element={<AIAssistant />} />
+              <Route path="inbox" element={<Inbox />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />
