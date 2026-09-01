@@ -61,11 +61,13 @@ export default function Inbox() {
   // Primary Navy: #002e6e
   // Secondary Rust: #a43f17
 
+  const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
   // Fetch Team Members
   const { data: teamMembersResponse } = useQuery({
     queryKey: ['team-members'],
     queryFn: async () => {
-      const res = await fetch('http://localhost:5000/api/users/organization/users', {
+      const res = await fetch(`${API_BASE}/users/organization/users`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (!res.ok) throw new Error('Failed to fetch team members');
@@ -79,7 +81,7 @@ export default function Inbox() {
   const { data: conversationsResponse, isLoading: isLoadingConversations } = useQuery({
     queryKey: ['whatsapp-conversations'],
     queryFn: async () => {
-      const res = await fetch('http://localhost:5000/api/whatsapp/inbox/conversations', {
+      const res = await fetch(`${API_BASE}/whatsapp/inbox/conversations`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (!res.ok) throw new Error('Failed to fetch conversations');
@@ -95,7 +97,7 @@ export default function Inbox() {
     queryKey: ['whatsapp-messages', selectedPhone],
     queryFn: async () => {
       if (!selectedPhone) return { messages: [], contact: null };
-      const res = await fetch(`http://localhost:5000/api/whatsapp/inbox/${selectedPhone}`, {
+      const res = await fetch(`${API_BASE}/whatsapp/inbox/${selectedPhone}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (!res.ok) throw new Error('Failed to fetch messages');
@@ -127,7 +129,7 @@ export default function Inbox() {
   const sendReplyMutation = useMutation({
     mutationFn: async (text: string) => {
       if (!selectedPhone) throw new Error('No phone selected');
-      const res = await fetch(`http://localhost:5000/api/whatsapp/inbox/${selectedPhone}/reply`, {
+      const res = await fetch(`${API_BASE}/whatsapp/inbox/${selectedPhone}/reply`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -155,7 +157,7 @@ export default function Inbox() {
   const saveCrmMutation = useMutation({
     mutationFn: async (data: CRMData) => {
       if (!selectedPhone) throw new Error('No phone selected');
-      const res = await fetch(`http://localhost:5000/api/whatsapp/inbox/${selectedPhone}/crm`, {
+      const res = await fetch(`${API_BASE}/whatsapp/inbox/${selectedPhone}/crm`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
