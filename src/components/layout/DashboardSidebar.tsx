@@ -35,6 +35,11 @@ const navItems = [
     href: "/dashboard",
   },
   {
+    icon: FileText,
+    label: "Templates",
+    href: "/dashboard/templates",
+  },
+  {
     icon: Send,
     label: "Campaigns",
     href: "/dashboard/campaigns",
@@ -44,11 +49,6 @@ const navItems = [
     label: "Inbox",
     href: "/dashboard/inbox",
     badge: "New",
-  },
-  {
-    icon: FileText,
-    label: "Templates",
-    href: "/dashboard/templates",
   },
   {
     icon: TableProperties,
